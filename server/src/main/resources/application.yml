@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: eq-raid-loot-server
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/eqloot}
+    username: ${DB_USER:eqloot}
+    password: ${DB_PASSWORD:eqloot}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    locations: classpath:db/migration
+
+discord:
+  bot-token: ${DISCORD_BOT_TOKEN:}
+  dev-guild-id: ${DISCORD_DEV_GUILD_ID:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

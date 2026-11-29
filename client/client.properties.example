@@ -1,0 +1,6 @@
+# Copy to client.properties and fill in. client.properties is git-ignored.
+eq.logDirectory = C:/Users/Public/Daybreak Game Company/Installed Games/EverQuest/Logs
+eq.character = YourCharacter
+eq.server = frostreaver
+server.url = http://localhost:8080
+server.token = paste-token-from-the-website

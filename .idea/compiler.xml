@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CompilerConfiguration">
+    <bytecodeTargetLevel target="25" />
+  </component>
+  <component name="JavacSettings">
+    <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="eq-discord-raid-loot.client" options="-Xlint:all -parameters" />
+      <module name="eq-discord-raid-loot.client.main" options="-Xlint:all -parameters" />
+      <module name="eq-discord-raid-loot.client.test" options="-Xlint:all -parameters" />
+      <module name="eq-discord-raid-loot.server" options="-Xlint:all -parameters" />
+      <module name="eq-discord-raid-loot.server.main" options="-Xlint:all -parameters" />
+      <module name="eq-discord-raid-loot.server.test" options="-Xlint:all -parameters" />
+      <module name="eq-discord-raid-loot.shared" options="-Xlint:all -parameters" />
+      <module name="eq-discord-raid-loot.shared.main" options="-Xlint:all -parameters" />
+      <module name="eq-discord-raid-loot.shared.test" options="-Xlint:all -parameters" />
+    </option>
+  </component>
+</project>
