@@ -60,7 +60,8 @@ That makes it easy to see whether an item is an upgrade before requesting a roll
 - R9: If the offered item's stats are unknown or ambiguous (spec 004), no comparison is
   shown, and the reply says why. If a worn item's stats are unknown, that row says so.
 - R10: If a character has no gear uploaded, the comparison says so and links to the upload
-  page. If the gear is older than a set age, the comparison shows its date as a warning.
+  page. The comparison and the profile always show when the gear was last uploaded, without
+  any warning about its age.
 
 ## Acceptance criteria
 - [ ] AC1: Given a member uploads a valid inventory dump for Aryn on the website, then
@@ -92,7 +93,6 @@ That makes it easy to see whether an item is an upgrade before requesting a roll
 ## Open questions
 - Q2: Which buffs should the profile offer, and where do their stat effects come from?
   (To be researched in the plan, with the item data source in spec 004.)
-- Q3: What age should trigger the stale-gear warning (R10)? A week?
 - Q4: The client is set up for one member. Several members who box on the same PC each
   run their own client. Is that acceptable?
 - Q5: Need a sample `/outputfile inventory` file from Frostreaver to confirm the format.
