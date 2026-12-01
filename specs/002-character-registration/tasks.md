@@ -13,7 +13,7 @@ Each task is done when its tests pass and `./gradlew build` is green.
   unique indexes. (R4, R5, R7; AC16)
 - [x] T3 (#4): `CharacterRegistry.add`, `edit`, `remove`, `makeMain` and `list` with approval
   off. (R3–R7, R16, R17; AC2–AC8, AC10, AC12)
-- [ ] T4 (#5): Approval flow: pending characters and changes, `approve`, `reject` with reason,
+- [x] T4 (#5): Approval flow: pending characters and changes, `approve`, `reject` with reason,
   and old values kept until approval. (R9, R10; AC13–AC15)
 - [ ] T5 (#6): Officer `move`, which moves the character with its personas. (R8; AC9)
 - [ ] T6 (#7): `CharacterDirectory` adapter for spec 001, returning active characters only.
