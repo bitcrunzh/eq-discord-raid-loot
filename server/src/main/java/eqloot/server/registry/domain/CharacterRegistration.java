@@ -9,6 +9,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 import eqloot.server.registry.AddCharacter;
+import eqloot.server.registry.ChangeKind;
+import eqloot.server.registry.ChangeStatus;
 import eqloot.server.registry.CharacterState;
 import eqloot.server.registry.CharacterType;
 import eqloot.server.registry.EditCharacter;
@@ -19,18 +21,41 @@ import eqloot.shared.EqRace;
 import eqloot.shared.RaceClassRules;
 
 /**
- * The character registration rules (spec 002, R3 to R7, R16, R17), in plain Java. Storage is
- * reached through a {@link CharacterStore}; each call is expected to run in one unit of work
- * that the caller opens and ends.
+ * The character registration rules (spec 002, R3 to R7, R9, R10, R16, R17), in plain Java.
+ * Storage is reached through a {@link CharacterStore}; each call is expected to run in one unit
+ * of work that the caller opens and ends.
  *
- * <p>Every rule is checked before anything is saved, so a refusal changes nothing. Only the
- * case where approval is not required is handled so far: changes apply at once and characters
- * are {@link CharacterState#ACTIVE} (AC12). The approval flow (R9, R10) is added on top.
+ * <p>Every rule is checked before anything is saved, so a refusal changes nothing.
+ *
+ * <p>When the server does not require approval, changes apply at once and characters are
+ * {@link CharacterState#ACTIVE} (AC12). When it does (R9), a new character is saved as
+ * {@link CharacterState#PENDING}, and a class change or a change between main and alt is saved
+ * as a {@link CharacterChange} while the character keeps its current values (R10). Other edits
+ * and removals still apply at once. An officer then approves or rejects the change; approving
+ * checks the rules again, since the character may have changed in the meantime.
+ *
+ * <p>Choices where the spec is silent:
+ * <ul>
+ * <li>A persona's class change needs approval like any other class change.</li>
+ * <li>A second request of the same kind while one is pending (another class, or another
+ * main/alt type) is refused until an officer decides the first. Asking again for what is
+ * already pending is accepted and changes nothing.</li>
+ * <li>A character waiting to be approved keeps its class and type until it is decided. A
+ * persona of such a character waits for approval too, and is approved after it.</li>
+ * <li>Approving a main, or a change to main, demotes whatever main the member has by then (R4).</li>
+ * <li>With approval required, a change between main and persona has to go through alt, and
+ * turning a character into or out of a persona cannot change its class in the same edit.</li>
+ * <li>Removing a character, or rejecting a new one, closes its pending changes and those of its
+ * personas as rejected, so nothing stays pending for a removed character.</li>
+ * </ul>
  */
 public class CharacterRegistration {
 
     /** Longest name the registry stores (R17). */
     public static final int MAX_NAME_LENGTH = 64;
+
+    /** Longest rejection reason the registry stores (R11). */
+    public static final int MAX_REASON_LENGTH = 500;
 
     static final String CONTACT_OFFICER =
             "%s is already registered by another member. If it is your character, contact an officer.";
@@ -60,9 +85,10 @@ public class CharacterRegistration {
             return RegistryResult.refused(invalid.get());
         }
         CharacterName name = CharacterName.of(command.name());
+        boolean approval = store.isApprovalRequired(command.serverId());
         return command.type() == CharacterType.PERSONA
-                ? addPersona(member.get(), name, command.eqClass(), command.race())
-                : addMainOrAlt(member.get(), name, command.eqClass(), command.race(), command.type());
+                ? addPersona(member.get(), name, command.eqClass(), command.race(), approval)
+                : addMainOrAlt(member.get(), name, command.eqClass(), command.race(), command.type(), approval);
     }
 
     /** Replaces the name, class, race and type of one of the member's characters (R3 to R7, R17). */
@@ -79,9 +105,17 @@ public class CharacterRegistration {
         }
         RegisteredCharacter character = found.get();
         CharacterName name = CharacterName.of(command.name());
-        return command.type() == CharacterType.PERSONA
-                ? editIntoPersona(character, name, command.eqClass(), command.race())
-                : editIntoMainOrAlt(character, name, command.eqClass(), command.race(), command.type());
+        EqClass wantedClass = command.eqClass();
+        CharacterType wantedType = command.type();
+        boolean classChange = wantedClass != character.eqClass();
+        boolean typeChange = wantedType != character.type();
+        if (character.isPending() && (classChange || typeChange)) {
+            return waitingForApproval(character);
+        }
+        if (character.isPending() || !store.isApprovalRequired(character.serverId())) {
+            return applyEdit(character, name, wantedClass, wantedClass, command.race(), wantedType);
+        }
+        return editWithApproval(character, name, wantedClass, command.race(), wantedType);
     }
 
     /**
@@ -94,12 +128,8 @@ public class CharacterRegistration {
             return notYourCharacter();
         }
         RegisteredCharacter character = found.get();
-        Instant now = clock.instant();
-        // A persona needs its main or alt (R5), so it goes with it.
-        for (RegisteredCharacter persona : store.findActivePersonasOf(character.id())) {
-            store.save(persona.removed(now));
-        }
-        return RegistryResult.success(store.save(character.removed(now)));
+        return RegistryResult.success(removeWithPersonas(character, clock.instant(), character.memberId(),
+                "Withdrawn: the character was removed."));
     }
 
     /** Makes one of the member's mains or alts their main, and the old main an alt (R4). */
@@ -116,6 +146,20 @@ public class CharacterRegistration {
         if (character.type() == CharacterType.MAIN) {
             return RegistryResult.success(character);
         }
+        if (character.isPending()) {
+            return waitingForApproval(character);
+        }
+        if (store.isApprovalRequired(serverId)) {
+            Optional<CharacterChange> pendingType = pendingOfKind(character, ChangeKind.CHANGE_TYPE);
+            if (pendingType.isPresent()) {
+                return pendingType.get().proposedType() == CharacterType.MAIN
+                        ? RegistryResult.success(character)
+                        : alreadyPending(character, "a change to " + typeLabel(pendingType.get().proposedType()));
+            }
+            store.saveChange(CharacterChange.requested(character, ChangeKind.CHANGE_TYPE, CharacterType.MAIN, null,
+                    character.memberId(), clock.instant()));
+            return RegistryResult.success(character);
+        }
         demoteMain(character.memberId(), character);
         return RegistryResult.success(store.save(character.withType(CharacterType.MAIN)));
     }
@@ -129,23 +173,79 @@ public class CharacterRegistration {
                 .orElse(List.of());
     }
 
+    /**
+     * An officer approves a pending change, which then applies (R10, R11). The officer role is
+     * checked by the caller; here the officer must be a member of the change's server (R1).
+     */
+    public RegistryResult<ChangeDetails> approve(long serverId, long officerDiscordUserId, long changeId) {
+        return decide(serverId, officerDiscordUserId, changeId, (officer, change, character) -> {
+            Optional<String> refusal = apply(change, character);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
+            store.saveChange(change.decided(ChangeStatus.APPROVED, officer.id(), null, clock.instant()));
+            return Optional.empty();
+        });
+    }
+
+    /**
+     * An officer rejects a pending change, with an optional reason the member sees (R11).
+     * Nothing about the character changes, except that a rejected new character is removed, so
+     * it never becomes active and its name is free again (AC15).
+     */
+    public RegistryResult<ChangeDetails> reject(long serverId, long officerDiscordUserId, long changeId,
+            String reason) {
+        String why = reason == null || reason.isBlank() ? null : reason.strip();
+        if (why != null && why.length() > MAX_REASON_LENGTH) {
+            return RegistryResult.refused("A reason may be at most " + MAX_REASON_LENGTH + " characters long.");
+        }
+        return decide(serverId, officerDiscordUserId, changeId, (officer, change, character) -> {
+            Instant now = clock.instant();
+            store.saveChange(change.decided(ChangeStatus.REJECTED, officer.id(), why, now));
+            if (change.kind() == ChangeKind.ADD) {
+                removeWithPersonas(character, now, officer.id(), why);
+            }
+            return Optional.empty();
+        });
+    }
+
+    /** The pending changes of all members in the server, oldest first (R10, R11). */
+    public List<ChangeDetails> pending(long serverId) {
+        return store.findChangesInServer(serverId, ChangeStatus.PENDING);
+    }
+
+    /** The changes the member asked for, pending and decided, oldest first (R10, R11). */
+    public List<ChangeDetails> changes(long serverId, long discordUserId) {
+        return store.findMember(serverId, discordUserId)
+                .map(member -> store.findChangesRequestedBy(member.id()))
+                .orElse(List.of());
+    }
+
     // ---------------------------------------------------------------- add
 
     private RegistryResult<RegisteredCharacter> addMainOrAlt(Member member, CharacterName name, EqClass eqClass,
-            EqRace race, CharacterType type) {
+            EqRace race, CharacterType type, boolean approval) {
         Optional<String> taken = checkNameFree(member, name, null);
         if (taken.isPresent()) {
             return RegistryResult.refused(taken.get());
         }
-        if (type == CharacterType.MAIN) {
-            demoteMain(member.id(), null);
+        if (!approval) {
+            if (type == CharacterType.MAIN) {
+                demoteMain(member.id(), null);
+            }
+            return RegistryResult.success(store.save(RegisteredCharacter.newMainOrAlt(member, name.value(), eqClass,
+                    race, type, CharacterState.ACTIVE)));
         }
-        return RegistryResult.success(store.save(RegisteredCharacter.newMainOrAlt(member, name.value(), eqClass,
-                race, type, CharacterState.ACTIVE)));
+        // R10: the old main stays main until the new one is approved.
+        RegisteredCharacter added = store.save(RegisteredCharacter.newMainOrAlt(member, name.value(), eqClass, race,
+                type, CharacterState.PENDING));
+        store.saveChange(CharacterChange.requested(added, ChangeKind.ADD, type, eqClass, member.id(),
+                clock.instant()));
+        return RegistryResult.success(added);
     }
 
     private RegistryResult<RegisteredCharacter> addPersona(Member member, CharacterName name, EqClass eqClass,
-            EqRace race) {
+            EqRace race, boolean approval) {
         Optional<RegisteredCharacter> owner = findOwnMainOrAlt(member, name);
         if (owner.isEmpty()) {
             return noMainOrAltNamed(name);
@@ -154,14 +254,95 @@ public class CharacterRegistration {
         if (clash.isPresent()) {
             return RegistryResult.refused(clash.get());
         }
-        return RegistryResult.success(store.save(RegisteredCharacter.newPersona(owner.get(), eqClass, race,
-                CharacterState.ACTIVE)));
+        // A persona of a character that waits for approval waits too, so it is decided after it.
+        if (!approval && !owner.get().isPending()) {
+            return RegistryResult.success(store.save(RegisteredCharacter.newPersona(owner.get(), eqClass, race,
+                    CharacterState.ACTIVE)));
+        }
+        RegisteredCharacter added = store.save(RegisteredCharacter.newPersona(owner.get(), eqClass, race,
+                CharacterState.PENDING));
+        store.saveChange(CharacterChange.requested(added, ChangeKind.ADD, null, eqClass, member.id(),
+                clock.instant()));
+        return RegistryResult.success(added);
     }
 
     // ---------------------------------------------------------------- edit
 
+    /**
+     * R9, R10: an edit of an active character while approval is required. The name, race and
+     * persona changes apply at once; a class change and a change between main and alt are saved
+     * as pending changes, and the character keeps its class and type until they are approved.
+     */
+    private RegistryResult<RegisteredCharacter> editWithApproval(RegisteredCharacter character, CharacterName name,
+            EqClass wantedClass, EqRace race, CharacterType wantedType) {
+        boolean classChange = wantedClass != character.eqClass();
+        boolean typeChange = wantedType != character.type();
+        boolean mainAltChange = typeChange && !character.isPersona() && wantedType != CharacterType.PERSONA;
+        boolean personaChange = typeChange && !mainAltChange;
+        if (personaChange && character.type() == CharacterType.MAIN) {
+            return RegistryResult.refused(character.name() + " is your main. To make it a persona, make it an alt "
+                    + "first. With approval required, an officer approves that.");
+        }
+        if (personaChange && wantedType == CharacterType.MAIN) {
+            return RegistryResult.refused("A persona cannot become your main in one step. Make it an alt first, "
+                    + "then your main. With approval required, an officer approves that.");
+        }
+        if (personaChange && classChange) {
+            return RegistryResult.refused("With approval required, a class change waits for an officer, so "
+                    + character.name() + " cannot " + (character.isPersona() ? "stop being" : "become")
+                    + " a persona and change class at once. Keep the class " + label(character.eqClass())
+                    + " for now, and change it afterwards.");
+        }
+        if (classChange && !RaceClassRules.isValid(race, character.eqClass())) {
+            return RegistryResult.refused(character.name() + " stays " + withArticle(label(character.eqClass()))
+                    + " until an officer approves the class change, and " + withArticle(label(race))
+                    + " cannot be " + withArticle(label(character.eqClass()))
+                    + " in EverQuest. Change the class first and the race once it is approved.");
+        }
+        Optional<CharacterChange> pendingClass = pendingOfKind(character, ChangeKind.CHANGE_CLASS);
+        boolean requestClass = classChange
+                && !pendingClass.map(c -> c.proposedClass() == wantedClass).orElse(false);
+        if (requestClass && pendingClass.isPresent()) {
+            return alreadyPending(character, "a change to " + label(pendingClass.get().proposedClass()));
+        }
+        Optional<CharacterChange> pendingType = pendingOfKind(character, ChangeKind.CHANGE_TYPE);
+        boolean requestType = mainAltChange
+                && !pendingType.map(c -> c.proposedType() == wantedType).orElse(false);
+        if (requestType && pendingType.isPresent()) {
+            return alreadyPending(character, "a change to " + typeLabel(pendingType.get().proposedType()));
+        }
+        CharacterType appliedType = mainAltChange ? character.type() : wantedType;
+        RegistryResult<RegisteredCharacter> result =
+                applyEdit(character, name, wantedClass, character.eqClass(), race, appliedType);
+        if (result instanceof RegistryResult.Success<RegisteredCharacter>) {
+            Instant now = clock.instant();
+            long requestedBy = character.memberId();
+            if (requestClass) {
+                store.saveChange(CharacterChange.requested(character, ChangeKind.CHANGE_CLASS, null, wantedClass,
+                        requestedBy, now));
+            }
+            if (requestType) {
+                store.saveChange(CharacterChange.requested(character, ChangeKind.CHANGE_TYPE, wantedType, null,
+                        requestedBy, now));
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Saves an edit. {@code wantedClass} is the class the member asked for and is checked
+     * against the rules (R5); {@code appliedClass} is the class saved now, which differs while a
+     * class change waits for approval (R10).
+     */
+    private RegistryResult<RegisteredCharacter> applyEdit(RegisteredCharacter character, CharacterName name,
+            EqClass wantedClass, EqClass appliedClass, EqRace race, CharacterType type) {
+        return type == CharacterType.PERSONA
+                ? editIntoPersona(character, name, wantedClass, appliedClass, race)
+                : editIntoMainOrAlt(character, name, wantedClass, appliedClass, race, type);
+    }
+
     private RegistryResult<RegisteredCharacter> editIntoMainOrAlt(RegisteredCharacter character, CharacterName name,
-            EqClass eqClass, EqRace race, CharacterType type) {
+            EqClass eqClass, EqClass appliedClass, EqRace race, CharacterType type) {
         Member member = new Member(character.memberId(), character.serverId());
         Optional<String> taken = checkNameFree(member, name, character);
         if (taken.isPresent()) {
@@ -185,11 +366,11 @@ public class CharacterRegistration {
                 store.save(persona.withName(name.value()));
             }
         }
-        return RegistryResult.success(store.save(character.edited(name.value(), eqClass, race, type, null)));
+        return RegistryResult.success(store.save(character.edited(name.value(), appliedClass, race, type, null)));
     }
 
     private RegistryResult<RegisteredCharacter> editIntoPersona(RegisteredCharacter character, CharacterName name,
-            EqClass eqClass, EqRace race) {
+            EqClass eqClass, EqClass appliedClass, EqRace race) {
         if (!character.isPersona() && !store.findActivePersonasOf(character.id()).isEmpty()) {
             return RegistryResult.refused(character.name()
                     + " has personas, so it cannot become a persona. Remove its personas first.");
@@ -204,11 +385,149 @@ public class CharacterRegistration {
                     + character.name() + " the name of another of your mains or alts.");
         }
         Optional<String> clash = checkPersonaClass(owner.get(), eqClass, character);
+        if (clash.isEmpty() && appliedClass != eqClass) {
+            clash = checkPersonaClass(owner.get(), appliedClass, character);
+        }
         if (clash.isPresent()) {
             return RegistryResult.refused(clash.get());
         }
-        return RegistryResult.success(store.save(character.edited(owner.get().name(), eqClass, race,
+        return RegistryResult.success(store.save(character.edited(owner.get().name(), appliedClass, race,
                 CharacterType.PERSONA, owner.get().id())));
+    }
+
+    // ---------------------------------------------------------------- remove
+
+    /**
+     * Marks the character removed with its personas, since a persona needs its main or alt (R5,
+     * R16). Their pending changes are closed as rejected by {@code decidedBy}, with {@code reason}.
+     */
+    private RegisteredCharacter removeWithPersonas(RegisteredCharacter character, Instant now, long decidedBy,
+            String reason) {
+        for (RegisteredCharacter persona : store.findActivePersonasOf(character.id())) {
+            closePendingChanges(persona, now, decidedBy, reason);
+            store.save(persona.removed(now));
+        }
+        closePendingChanges(character, now, decidedBy, reason);
+        return store.save(character.removed(now));
+    }
+
+    private void closePendingChanges(RegisteredCharacter character, Instant now, long decidedBy, String reason) {
+        for (CharacterChange change : store.findPendingChangesOf(character.id())) {
+            store.saveChange(change.decided(ChangeStatus.REJECTED, decidedBy, reason, now));
+        }
+    }
+
+    // ---------------------------------------------------------------- approval
+
+    /** What an officer's decision does once the change and its character are loaded and checked. */
+    @FunctionalInterface
+    private interface Decision {
+        /** Saves the decision, or returns why it cannot be made. */
+        Optional<String> make(Member officer, CharacterChange change, RegisteredCharacter character);
+    }
+
+    /**
+     * Loads and checks a change for a decision (R1, R10): the officer is a member of the server,
+     * the change belongs to it, and it is still pending. The character is loaded for change before
+     * the change itself, in the same order as edits, so the two cannot deadlock.
+     */
+    private RegistryResult<ChangeDetails> decide(long serverId, long officerDiscordUserId, long changeId,
+            Decision decision) {
+        Optional<Member> officer = store.findMember(serverId, officerDiscordUserId);
+        if (officer.isEmpty()) {
+            return RegistryResult.refused("You are not a member of this Discord server's guild.");
+        }
+        Optional<RegisteredCharacter> character = store.findChangeDetails(changeId)
+                .flatMap(details -> store.findForChange(details.change().characterId()))
+                .filter(c -> c.serverId() == serverId);
+        Optional<CharacterChange> change = character.flatMap(c -> store.findChangeForChange(changeId));
+        if (change.isEmpty()) {
+            return RegistryResult.refused("There is no such change in this Discord server.");
+        }
+        if (!change.get().isPending()) {
+            return RegistryResult.refused("This change has already been "
+                    + change.get().status().name().toLowerCase(Locale.ROOT) + ".");
+        }
+        Optional<String> refusal = decision.make(officer.get(), change.get(), character.get());
+        if (refusal.isPresent()) {
+            return RegistryResult.refused(refusal.get());
+        }
+        return RegistryResult.success(store.findChangeDetails(changeId).orElseThrow());
+    }
+
+    /**
+     * Applies an approved change to its character (R10), checking the rules again, since the
+     * character may have changed while the change waited (R4 to R6).
+     */
+    private Optional<String> apply(CharacterChange change, RegisteredCharacter character) {
+        if (character.isRemoved()) {
+            return Optional.of(character.name() + " has been removed, so the change cannot be approved.");
+        }
+        return switch (change.kind()) {
+            case ADD -> approveAdd(character);
+            case CHANGE_CLASS -> approveClass(character, change.proposedClass());
+            case CHANGE_TYPE -> approveType(character, change.proposedType());
+        };
+    }
+
+    private Optional<String> approveAdd(RegisteredCharacter character) {
+        if (character.isPersona()) {
+            Optional<RegisteredCharacter> owner = store.findForChange(character.personaOfId());
+            if (owner.isPresent() && owner.get().isPending()) {
+                return Optional.of("Approve " + owner.get().name() + " itself before its persona.");
+            }
+        }
+        if (character.type() == CharacterType.MAIN) {
+            demoteMain(character.memberId(), character);
+        }
+        store.save(character.withState(CharacterState.ACTIVE));
+        return Optional.empty();
+    }
+
+    private Optional<String> approveClass(RegisteredCharacter character, EqClass eqClass) {
+        if (!RaceClassRules.isValid(character.race(), eqClass)) {
+            return Optional.of(capitalise(withArticle(label(character.race()))) + " cannot be "
+                    + withArticle(label(eqClass)) + " in EverQuest, and " + character.name() + " is "
+                    + withArticle(label(character.race())) + " now. Reject the change instead.");
+        }
+        if (character.isPersona()) {
+            Optional<RegisteredCharacter> owner = store.findForChange(character.personaOfId());
+            Optional<String> clash = owner.flatMap(o -> checkPersonaClass(o, eqClass, character));
+            if (clash.isPresent()) {
+                return Optional.of(clash.get() + " Reject the change instead.");
+            }
+        } else {
+            for (RegisteredCharacter persona : store.findActivePersonasOf(character.id())) {
+                if (persona.eqClass() == eqClass) {
+                    return Optional.of(character.name() + " has " + withArticle(label(eqClass))
+                            + " persona now. A persona needs a different class from its character. "
+                            + "Reject the change instead.");
+                }
+            }
+        }
+        store.save(character.withClass(eqClass));
+        return Optional.empty();
+    }
+
+    private Optional<String> approveType(RegisteredCharacter character, CharacterType type) {
+        if (character.isPersona()) {
+            return Optional.of(character.name() + " is a persona now, so it cannot become "
+                    + withArticle(typeLabel(type)) + ". Reject the change instead.");
+        }
+        if (character.type() == type) {
+            return Optional.empty();
+        }
+        if (type == CharacterType.MAIN) {
+            demoteMain(character.memberId(), character);
+        }
+        store.save(character.withType(type));
+        return Optional.empty();
+    }
+
+    private Optional<CharacterChange> pendingOfKind(RegisteredCharacter character, ChangeKind kind) {
+        return store.findPendingChangesOf(character.id()).stream()
+                .filter(change -> change.kind() == kind)
+                .findFirst();
     }
 
     // ---------------------------------------------------------------- rules
@@ -285,11 +604,12 @@ public class CharacterRegistration {
 
     /**
      * R4: turns the member's main, if any and other than {@code keep}, into an alt. The
-     * demotion is saved before the new main, so there is never more than one.
+     * demotion is saved before the new main, so there is never more than one. A main that is
+     * still waiting for approval is not the member's main yet, so it keeps its type (R10).
      */
     private void demoteMain(long memberId, RegisteredCharacter keep) {
         for (RegisteredCharacter main : store.findActiveOfMember(memberId)) {
-            if (main.type() == CharacterType.MAIN && !main.sameAs(keep)) {
+            if (main.type() == CharacterType.MAIN && !main.isPending() && !main.sameAs(keep)) {
                 store.save(main.withType(CharacterType.ALT));
             }
         }
@@ -323,6 +643,21 @@ public class CharacterRegistration {
 
     private static RegistryResult<RegisteredCharacter> notYourCharacter() {
         return RegistryResult.refused("That character is not one of your characters.");
+    }
+
+    private static RegistryResult<RegisteredCharacter> waitingForApproval(RegisteredCharacter character) {
+        return RegistryResult.refused(character.name() + " is waiting for an officer's approval. You can change "
+                + "its class, or whether it is a main, an alt or a persona, once an officer has decided.");
+    }
+
+    private static RegistryResult<RegisteredCharacter> alreadyPending(RegisteredCharacter character,
+            String what) {
+        return RegistryResult.refused(character.name() + " already has " + what
+                + " waiting for an officer's approval. Ask for another change once an officer has decided.");
+    }
+
+    private static String typeLabel(CharacterType type) {
+        return type.name().toLowerCase(Locale.ROOT);
     }
 
     private static RegistryResult<RegisteredCharacter> noMainOrAltNamed(CharacterName name) {

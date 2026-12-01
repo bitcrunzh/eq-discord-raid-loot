@@ -73,6 +73,20 @@ public record RegisteredCharacter(Long id, long serverId, long memberId, String 
                 removedAt);
     }
 
+    RegisteredCharacter withClass(EqClass newClass) {
+        return new RegisteredCharacter(id, serverId, memberId, name, newClass, race, type, personaOfId, state,
+                removedAt);
+    }
+
+    RegisteredCharacter withState(CharacterState newState) {
+        return new RegisteredCharacter(id, serverId, memberId, name, eqClass, race, type, personaOfId, newState,
+                removedAt);
+    }
+
+    public boolean isPending() {
+        return state == CharacterState.PENDING;
+    }
+
     /** Replaces the values a member edits (R3). {@code newPersonaOfId} goes with the type. */
     RegisteredCharacter edited(String newName, EqClass newClass, EqRace newRace, CharacterType newType,
             Long newPersonaOfId) {
