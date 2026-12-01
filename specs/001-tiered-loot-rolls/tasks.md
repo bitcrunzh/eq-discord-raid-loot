@@ -18,7 +18,7 @@ built. Each task is done when its tests pass.
   (R4, R5; AC10)
 - [ ] T4 (#22): `RollEngine.roll` and `closeTier`: highest values win, copies carry to the next
   tier, the roll ends early when all copies are won, unwon copies after tier 3 are
-  unclaimed. (R18, R19, R21, R22; AC1–AC3, AC21)
+  unclaimed. (R18, R19, R21, R22; AC1–AC3, AC21, AC23, AC24)
 - [ ] T5 (#23): Tie breaks between tied members only, repeated until resolved. (R20; AC14)
 - [ ] T6 (#24): `reroll` voids the current tier and reopens it. `cancel`. (R23, R27; AC17)
 - [ ] T7 (#25): `overrideAward` and `reverseAward`, keeping the winner, the assigned character
