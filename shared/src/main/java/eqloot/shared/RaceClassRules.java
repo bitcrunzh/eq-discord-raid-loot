@@ -65,6 +65,12 @@ public final class RaceClassRules {
                 NECROMANCER, WIZARD);
         allow(EqRace.DRAKKIN, WARRIOR, CLERIC, PALADIN, RANGER, SHADOW_KNIGHT, DRUID, MONK, BARD,
                 ROGUE, NECROMANCER, WIZARD, MAGICIAN, ENCHANTER);
+
+        for (EqRace race : EqRace.values()) {
+            if (!CHART.containsKey(race)) {
+                throw new IllegalStateException("RaceClassRules has no chart row for " + race);
+            }
+        }
     }
 
     private RaceClassRules() {

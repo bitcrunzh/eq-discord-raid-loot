@@ -51,7 +51,7 @@ class RaceClassRulesTest {
     }
 
     @Test
-    void chartCoversEveryRace() {
+    void testChartListsEveryRace() {
         assertThat(chart().map(arguments -> arguments.get()[0]))
                 .containsExactlyInAnyOrder((Object[]) EqRace.values());
     }
