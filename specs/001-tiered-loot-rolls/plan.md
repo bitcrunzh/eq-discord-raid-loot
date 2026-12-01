@@ -20,10 +20,10 @@ character registry from spec 002 and the item usability from spec 004 through in
 - **Roll** (one item with N copies): id, sessionId, itemName, itemRef (nullable),
   usabilityStatus (KNOWN / NOT_FOUND / AMBIGUOUS), quantity, copiesLeft, state
   (SHOWN, TIER_OPEN, TIE_BREAK, DONE, CANCELLED), currentTier (1–3), timingMode
-  (AUTO / MANUAL), countdownSeconds (default 10), tierClosesAt, discordMessageId.
+  (AUTO / MANUAL), countdownSeconds (default 10), rangeMin (default 0), rangeMax (default 100), tierClosesAt, discordMessageId.
 - **SignUp**: rollId, memberId, tier, characterId. Made while the roll is SHOWN.
 - **RollEntry**: id, rollId, tier, round (0 = normal, 1+ = tie break), memberId,
-  characterId, value (1–100), voided, createdAt.
+  characterId, value (within the roll's range), voided, createdAt.
 - **Award**: id, rollId, copyNo, tier, winnerCharacterId, assignedCharacterId, override,
   rollValue, actualLooterName (nullable, set by spec 003), reversed, reversedBy, createdAt.
 

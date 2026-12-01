@@ -1,0 +1,61 @@
+[Mon Nov 30 23:09:37 2026] Soren hit Soren for 150 points of unresistable damage by Cannibalize IV.
+[Mon Nov 30 23:09:37 2026] Soren winces.
+[Mon Nov 30 23:09:37 2026] Vessa punches Thall Va Kelun for 18 points of damage.
+[Mon Nov 30 23:09:37 2026] Vessa punches Thall Va Kelun for 10 points of damage.
+[Mon Nov 30 23:09:37 2026] Vessa punches Thall Va Kelun for 44 points of damage.
+[Mon Nov 30 23:09:37 2026] Vessa punches Thall Va Kelun for 20 points of damage.
+[Mon Nov 30 23:09:37 2026] Wendel punches Thall Va Kelun for 39 points of damage. (Critical)
+[Mon Nov 30 23:09:37 2026] Wendel punches Thall Va Kelun for 106 points of damage.
+[Mon Nov 30 23:09:38 2026] Talia slashes Thall Va Kelun for 19 points of damage.
+[Mon Nov 30 23:09:38 2026] Ilvar tries to pierce Thall Va Kelun, but misses!
+[Mon Nov 30 23:09:38 2026] Ilvar tries to pierce Thall Va Kelun, but misses!
+[Mon Nov 30 23:09:38 2026] Faelin punches Thall Va Kelun for 28 points of damage.
+[Mon Nov 30 23:09:38 2026] Faelin tries to punch Thall Va Kelun, but misses!
+[Mon Nov 30 23:09:38 2026] Orin tries to pierce Thall Va Kelun, but misses!
+[Mon Nov 30 23:09:38 2026] Orin pierces Thall Va Kelun for 18 points of damage.
+[Mon Nov 30 23:09:38 2026] Orin pierces Thall Va Kelun for 92 points of damage.
+[Mon Nov 30 23:09:38 2026] Jorna tries to shoot Thall Va Kelun, but misses!
+[Mon Nov 30 23:09:38 2026] Morvek slashes Thall Va Kelun for 15 points of damage.
+[Mon Nov 30 23:09:38 2026] Eskar punches Thall Va Kelun for 35 points of damage.
+[Mon Nov 30 23:09:38 2026] Eskar punches Thall Va Kelun for 4 points of damage.
+[Mon Nov 30 23:09:38 2026] Orin kicks Thall Va Kelun for 16 points of damage.
+[Mon Nov 30 23:09:38 2026] Arvel shoots Thall Va Kelun for 96 points of damage. (Double Bow Shot)
+[Mon Nov 30 23:09:38 2026] Kestin punches Thall Va Kelun for 11 points of damage.
+[Mon Nov 30 23:09:38 2026] Petra hit Thall Va Kelun for 1076 points of fire damage by Shock of Fiery Blades.
+[Mon Nov 30 23:09:38 2026] Thall Va Kelun is seared by a thousand fiery blades.
+[Mon Nov 30 23:09:38 2026] Quillon punches Thall Va Kelun for 21 points of damage.
+[Mon Nov 30 23:09:38 2026] Quillon punches Thall Va Kelun for 18 points of damage.
+[Mon Nov 30 23:09:38 2026] Faelin tries to crush Thall Va Kelun, but misses!
+[Mon Nov 30 23:09:38 2026] Faelin crushes Thall Va Kelun for 6 points of damage.
+[Mon Nov 30 23:09:38 2026] Gorran punches Thall Va Kelun for 65 points of damage. (Critical)
+[Mon Nov 30 23:09:38 2026] Morvek crushes Thall Va Kelun for 28 points of damage.
+[Mon Nov 30 23:09:38 2026] Morvek begins singing McVaxius' Rousing Rondo.
+[Mon Nov 30 23:09:38 2026] Kestin punches Thall Va Kelun for 43 points of damage.
+[Mon Nov 30 23:09:38 2026] Eskar punches Thall Va Kelun for 79 points of damage.
+[Mon Nov 30 23:09:38 2026] Rhea pierces Thall Va Kelun for 23 points of damage.
+[Mon Nov 30 23:09:38 2026] Rhea tries to pierce Thall Va Kelun, but misses!
+[Mon Nov 30 23:09:38 2026] Ilvar hit Thall Va Kelun for 56 points of magic damage by Strike of Opportunity V.
+[Mon Nov 30 23:09:38 2026] Thall Va Kelun is wracked by pain.
+[Mon Nov 30 23:09:38 2026] Ilvar pierces Thall Va Kelun for 46 points of damage.
+[Mon Nov 30 23:09:38 2026] Nessa pierces Thall Va Kelun for 14 points of damage.
+[Mon Nov 30 23:09:38 2026] Nessa pierces Thall Va Kelun for 14 points of damage.
+[Mon Nov 30 23:09:38 2026] Dalia tries to shoot Thall Va Kelun, but misses!
+[Mon Nov 30 23:09:38 2026] Yorick bashes Thall Va Kelun for 59 points of damage.
+[Mon Nov 30 23:09:38 2026] Corvin tries to slash Thall Va Kelun, but misses!
+[Mon Nov 30 23:09:38 2026] Corvin tries to slash Thall Va Kelun, but misses!
+[Mon Nov 30 23:09:38 2026] Corvin slashes Thall Va Kelun for 59 points of damage.
+[Mon Nov 30 23:09:38 2026] Your Fused Mnemonic of Khati Sha flickers with a pale light.
+[Mon Nov 30 23:09:38 2026] You hit Thall Va Kelun for 294 points of poison damage by Blast of Poison.
+[Mon Nov 30 23:09:38 2026] Thall Va Kelun screams in pain.
+[Mon Nov 30 23:09:38 2026] Talia slashes Thall Va Kelun for 28 points of damage.
+[Mon Nov 30 23:09:38 2026] Hesta tries to slash Thall Va Kelun, but misses!
+[Mon Nov 30 23:09:38 2026] Hesta tries to slash Thall Va Kelun, but misses!
+[Mon Nov 30 23:09:38 2026] Hesta slashes Thall Va Kelun for 13 points of damage.
+[Mon Nov 30 23:09:38 2026] Brenna hit Thall Va Kelun for 551 points of magic damage by Maelstrom of Electricity.
+[Mon Nov 30 23:09:38 2026] Thall Va Kelun's skin burns as they are caught in a maelstrom of electricity.
+[Mon Nov 30 23:09:38 2026] Lyra tries to slash Thall Va Kelun, but Thall Va Kelun parries!
+[Mon Nov 30 23:09:38 2026] Lyra slashes Thall Va Kelun for 26 points of damage.
+[Mon Nov 30 23:09:38 2026] Lyra tries to slash Thall Va Kelun, but Thall Va Kelun parries!
+[Mon Nov 30 23:09:38 2026] Quillon crushes Thall Va Kelun for 116 points of damage.
+[Mon Nov 30 23:09:38 2026] Gorran punches Thall Va Kelun for 89 points of damage. (Critical)
+[Mon Nov 30 23:11:37 2026] Thall Va Kelun was slain by Brenna!
