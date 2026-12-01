@@ -77,9 +77,16 @@ the Discord server id.
 A committed `deploy/.env.example` lists them without values.
 
 ## Risks and alternatives
-- **Hosting is still open** (spec 000 Q2). The Compose setup runs the same way on a home
-  PC or a VPS. Discord OAuth needs a public HTTPS URL for the website, which is easier on
-  a VPS with a reverse proxy (for example Caddy).
+- **Hosting: Synology NAS with Docker** (spec 000, decision of 2026-12-01). Discord OAuth
+  needs a public HTTPS URL. Two configurable modes:
+  - *External proxy* (default): the NAS's reverse proxy (or any other) terminates HTTPS
+    with Let's Encrypt and forwards to the server on plain HTTP. The server honours
+    `X-Forwarded-*` headers so redirect URLs are correct.
+  - *Built-in*: an optional Caddy container in the Compose file (a Compose profile)
+    obtains the Let's Encrypt certificate and proxies to the server. Turned on by setting
+    the public host name in `.env`.
+- **NAS CPU**: some Synology models are ARM. The Docker image should be built for both
+  amd64 and arm64.
 - **Java desktop client size**: a bundled runtime makes the installer about 50 MB. That's
   acceptable for a guild tool.
 - **Alternative**: Kotlin or TypeScript would also work. Java is chosen to match the

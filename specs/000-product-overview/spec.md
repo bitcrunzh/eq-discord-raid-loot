@@ -63,9 +63,13 @@ received which item.
   per server.
 - Server: EverQuest TLP **Frostreaver** (Daybreak live servers' log format and item data).
 
+- Hosting (answers Q2): the server runs as Docker containers on the owner's Synology NAS.
+  HTTPS is configurable: either an existing reverse proxy in front of the server handles
+  the certificate (for example the NAS's own reverse proxy with Let's Encrypt), or the
+  deployment handles HTTPS and Let's Encrypt itself.
+
 ## Open questions
 Answered in the approved plan: Q3 (PostgreSQL) and Q4 (a per-member token issued on the
 website).
-- Q2: Hosting target for the Docker container (home PC, VPS, managed host)?
 - Q5: Which "other triggerable outputs" besides log files (e.g. `/output raidlist`,
   `/output guildlist`, inventory dumps)?
