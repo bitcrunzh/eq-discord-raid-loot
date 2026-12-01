@@ -92,6 +92,11 @@ Every award is recorded.
   the tier 1 requests, then any copies left among the tier 2 requests, then tier 3. Rolls
   are generated only for the tiers that are reached. Requests in tiers that are never
   reached are kept in history as not needed.
+- R34: The loot master chooses whether requests are **open** or **closed** while the
+  window is open. Open (default): the roll message shows who has requested which tier,
+  with which character. Closed: only the number of requests per tier is shown. The choice
+  is remembered as the loot master's preference. When the window closes, all participants,
+  their tiers, characters and rolls are always shown.
 
 ### Eligibility
 - R10: A member can roll only if they have registered their characters (spec 002) and have
@@ -229,6 +234,10 @@ Every award is recorded.
   character, then it is refused and they are pointed to the website to register a main.
 - [ ] AC32: Given a member withdraws a request before the window closes, then they are
   not rolled for in that tier.
+- [ ] AC37: Given requests are open, when a member requests tier 2 with Bolt, then the
+  roll message shows that member and Bolt under tier 2 before the window closes.
+- [ ] AC38: Given requests are closed, then only the number of requests per tier is shown
+  until the window closes, and then every participant and roll is shown.
 
 ## Out of scope
 - Reading dropped items and the actual looter from logs (spec 003).
@@ -237,5 +246,4 @@ Every award is recorded.
 - Handing the item over in game. That stays manual.
 
 ## Open questions
-- Q3 (amendment): Should the bot show who requested in which tier while the window is
-  open, or only when it closes?
+None at the moment.
