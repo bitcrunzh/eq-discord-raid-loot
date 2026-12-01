@@ -41,7 +41,13 @@ import eqloot.shared.RaceClassRules;
  * main/alt type) is refused until an officer decides the first. Asking again for what is
  * already pending is accepted and changes nothing.</li>
  * <li>A character waiting to be approved keeps its class and type until it is decided. A
- * persona of such a character waits for approval too, and is approved after it.</li>
+ * persona of such a character waits for approval too, and is approved after it. With approval
+ * off (it was on when the character was added), adding a persona to such a character is refused
+ * until an officer has decided, so no new work goes to the officers' queue.</li>
+ * <li>A class change or main/alt change still pending from before approval was turned off is
+ * decided first: until then, a different request of the same kind is refused and the same
+ * request changes nothing, also with approval off, so approving the old change later cannot
+ * undo a newer one.</li>
  * <li>Approving a main, or a change to main, demotes whatever main the member has by then (R4).</li>
  * <li>With approval required, a change between main and persona has to go through alt, and
  * turning a character into or out of a persona cannot change its class in the same edit.</li>
@@ -112,10 +118,12 @@ public class CharacterRegistration {
         if (character.isPending() && (classChange || typeChange)) {
             return waitingForApproval(character);
         }
-        if (character.isPending() || !store.isApprovalRequired(character.serverId())) {
+        if (character.isPending()) {
             return applyEdit(character, name, wantedClass, wantedClass, command.race(), wantedType);
         }
-        return editWithApproval(character, name, wantedClass, command.race(), wantedType);
+        return store.isApprovalRequired(character.serverId())
+                ? editWithApproval(character, name, wantedClass, command.race(), wantedType)
+                : editWithoutApproval(character, name, wantedClass, command.race(), wantedType);
     }
 
     /**
@@ -149,13 +157,15 @@ public class CharacterRegistration {
         if (character.isPending()) {
             return waitingForApproval(character);
         }
+        // A change between main and alt that is still pending, perhaps from before approval was
+        // turned off, is decided first, so approving it later cannot undo this request.
+        Optional<CharacterChange> pendingType = pendingOfKind(character, ChangeKind.CHANGE_TYPE);
+        if (pendingType.isPresent()) {
+            return pendingType.get().proposedType() == CharacterType.MAIN
+                    ? RegistryResult.success(character)
+                    : alreadyPending(character, "a change to " + typeLabel(pendingType.get().proposedType()));
+        }
         if (store.isApprovalRequired(serverId)) {
-            Optional<CharacterChange> pendingType = pendingOfKind(character, ChangeKind.CHANGE_TYPE);
-            if (pendingType.isPresent()) {
-                return pendingType.get().proposedType() == CharacterType.MAIN
-                        ? RegistryResult.success(character)
-                        : alreadyPending(character, "a change to " + typeLabel(pendingType.get().proposedType()));
-            }
             store.saveChange(CharacterChange.requested(character, ChangeKind.CHANGE_TYPE, CharacterType.MAIN, null,
                     character.memberId(), clock.instant()));
             return RegistryResult.success(character);
@@ -255,7 +265,12 @@ public class CharacterRegistration {
             return RegistryResult.refused(clash.get());
         }
         // A persona of a character that waits for approval waits too, so it is decided after it.
-        if (!approval && !owner.get().isPending()) {
+        // With approval off, nothing new goes to the officers, so it is refused until then.
+        if (!approval && owner.get().isPending()) {
+            return RegistryResult.refused(owner.get().name() + " is waiting for an officer's approval. You can "
+                    + "add a persona to it once an officer has decided.");
+        }
+        if (!approval) {
             return RegistryResult.success(store.save(RegisteredCharacter.newPersona(owner.get(), eqClass, race,
                     CharacterState.ACTIVE)));
         }
@@ -294,10 +309,7 @@ public class CharacterRegistration {
                     + " for now, and change it afterwards.");
         }
         if (classChange && !RaceClassRules.isValid(race, character.eqClass())) {
-            return RegistryResult.refused(character.name() + " stays " + withArticle(label(character.eqClass()))
-                    + " until an officer approves the class change, and " + withArticle(label(race))
-                    + " cannot be " + withArticle(label(character.eqClass()))
-                    + " in EverQuest. Change the class first and the race once it is approved.");
+            return raceDoesNotFitHeldClass(character, race);
         }
         Optional<CharacterChange> pendingClass = pendingOfKind(character, ChangeKind.CHANGE_CLASS);
         boolean requestClass = classChange
@@ -327,6 +339,38 @@ public class CharacterRegistration {
             }
         }
         return result;
+    }
+
+    /**
+     * An edit of an active character while approval is not required: it applies at once (AC12).
+     * A class change or a change between main and alt that is still pending, from before approval
+     * was turned off, is decided first, as with approval required, so approving it later cannot
+     * undo the edit: a different request of that kind is refused, and the same request leaves
+     * the value as it is until the pending change is decided.
+     */
+    private RegistryResult<RegisteredCharacter> editWithoutApproval(RegisteredCharacter character, CharacterName name,
+            EqClass wantedClass, EqRace race, CharacterType wantedType) {
+        boolean classChange = wantedClass != character.eqClass();
+        boolean mainAltChange = wantedType != character.type() && !character.isPersona()
+                && wantedType != CharacterType.PERSONA;
+        Optional<CharacterChange> pendingClass = classChange
+                ? pendingOfKind(character, ChangeKind.CHANGE_CLASS)
+                : Optional.empty();
+        if (pendingClass.isPresent() && pendingClass.get().proposedClass() != wantedClass) {
+            return alreadyPending(character, "a change to " + label(pendingClass.get().proposedClass()));
+        }
+        Optional<CharacterChange> pendingType = mainAltChange
+                ? pendingOfKind(character, ChangeKind.CHANGE_TYPE)
+                : Optional.empty();
+        if (pendingType.isPresent() && pendingType.get().proposedType() != wantedType) {
+            return alreadyPending(character, "a change to " + typeLabel(pendingType.get().proposedType()));
+        }
+        EqClass appliedClass = pendingClass.isPresent() ? character.eqClass() : wantedClass;
+        CharacterType appliedType = pendingType.isPresent() ? character.type() : wantedType;
+        if (appliedClass != wantedClass && !RaceClassRules.isValid(race, appliedClass)) {
+            return raceDoesNotFitHeldClass(character, race);
+        }
+        return applyEdit(character, name, wantedClass, appliedClass, race, appliedType);
     }
 
     /**
@@ -654,6 +698,14 @@ public class CharacterRegistration {
             String what) {
         return RegistryResult.refused(character.name() + " already has " + what
                 + " waiting for an officer's approval. Ask for another change once an officer has decided.");
+    }
+
+    private static RegistryResult<RegisteredCharacter> raceDoesNotFitHeldClass(RegisteredCharacter character,
+            EqRace race) {
+        return RegistryResult.refused(character.name() + " stays " + withArticle(label(character.eqClass()))
+                + " until an officer approves the class change, and " + withArticle(label(race))
+                + " cannot be " + withArticle(label(character.eqClass()))
+                + " in EverQuest. Change the class first and the race once it is approved.");
     }
 
     private static String typeLabel(CharacterType type) {

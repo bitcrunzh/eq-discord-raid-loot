@@ -107,7 +107,6 @@ class ApprovalFlowTest {
     void personaOfAPendingCharacterWaitsAndIsApprovedAfterIt() {
         approval(true);
         RegisteredCharacter aryn = added("Aryn", EqClass.CLERIC, EqRace.HUMAN, CharacterType.MAIN);
-        approval(false);
         RegisteredCharacter persona = added("Aryn", EqClass.WIZARD, EqRace.GNOME, CharacterType.PERSONA);
 
         assertThat(persona.state()).isEqualTo(CharacterState.PENDING);
@@ -119,6 +118,20 @@ class ApprovalFlowTest {
         success(registration.approve(SERVER, OFFICER, changeOf(persona).id()));
 
         assertThat(store.get(persona.id()).state()).isEqualTo(CharacterState.ACTIVE);
+    }
+
+    @Test
+    void withApprovalOffAPersonaOfAPendingCharacterIsRefused() {
+        approval(true);
+        added("Aryn", EqClass.CLERIC, EqRace.HUMAN, CharacterType.MAIN);
+        approval(false);
+        int saves = store.saves();
+
+        assertThat(refused(registration.add(new AddCharacter(SERVER, USER, "Aryn", EqClass.WIZARD, EqRace.GNOME,
+                CharacterType.PERSONA)))).isEqualTo("Aryn is waiting for an officer's approval. You can add a "
+                        + "persona to it once an officer has decided.");
+        assertThat(store.saves()).isEqualTo(saves);
+        assertThat(registration.pending(SERVER)).hasSize(1);
     }
 
     @Test
@@ -364,6 +377,69 @@ class ApprovalFlowTest {
         assertThat(store.get(aryn.id()).eqClass()).isEqualTo(EqClass.WARRIOR);
         assertThat(store.get(bolt.id()).type()).isEqualTo(CharacterType.MAIN);
         assertThat(registration.changes(SERVER, USER)).isEmpty();
+    }
+
+    @Test
+    void withApprovalOffAClassChangeStillPendingIsDecidedFirst() {
+        RegisteredCharacter aryn = added("Aryn", EqClass.CLERIC, EqRace.HUMAN, CharacterType.MAIN);
+        approval(true);
+        success(registration.edit(edit(aryn, "Aryn", EqClass.WIZARD, EqRace.HUMAN, CharacterType.MAIN)));
+        long classChange = onlyPending().id();
+        approval(false);
+
+        assertThat(refused(registration.edit(edit(aryn, "Aryn", EqClass.WARRIOR, EqRace.HUMAN,
+                CharacterType.MAIN)))).isEqualTo("Aryn already has a change to Wizard waiting for an officer's "
+                        + "approval. Ask for another change once an officer has decided.");
+        assertThat(store.get(aryn.id()).eqClass()).isEqualTo(EqClass.CLERIC);
+        // Asking again for the pending class leaves it pending; other values apply at once.
+        RegisteredCharacter renamed =
+                success(registration.edit(edit(aryn, "Arynn", EqClass.WIZARD, EqRace.HUMAN, CharacterType.MAIN)));
+        assertThat(renamed.name()).isEqualTo("Arynn");
+        assertThat(renamed.eqClass()).isEqualTo(EqClass.CLERIC);
+        assertThat(store.changes()).hasSize(1);
+
+        success(registration.approve(SERVER, OFFICER, classChange));
+
+        assertThat(store.get(aryn.id()).eqClass()).isEqualTo(EqClass.WIZARD);
+        RegisteredCharacter warrior =
+                success(registration.edit(edit(aryn, "Arynn", EqClass.WARRIOR, EqRace.HUMAN, CharacterType.MAIN)));
+        assertThat(warrior.eqClass()).isEqualTo(EqClass.WARRIOR);
+    }
+
+    @Test
+    void withApprovalOffAMainAltChangeStillPendingIsDecidedFirst() {
+        RegisteredCharacter aryn = added("Aryn", EqClass.CLERIC, EqRace.HUMAN, CharacterType.MAIN);
+        RegisteredCharacter bolt = added("Bolt", EqClass.WARRIOR, EqRace.OGRE, CharacterType.ALT);
+        RegisteredCharacter cael = added("Cael", EqClass.ROGUE, EqRace.HUMAN, CharacterType.ALT);
+        approval(true);
+        success(registration.edit(edit(aryn, "Aryn", EqClass.CLERIC, EqRace.HUMAN, CharacterType.ALT)));
+        success(registration.makeMain(SERVER, USER, cael.id()));
+        approval(false);
+
+        // Asking again for the pending change to main leaves it pending.
+        success(registration.makeMain(SERVER, USER, cael.id()));
+        success(registration.edit(edit(cael, "Cael", EqClass.ROGUE, EqRace.HUMAN, CharacterType.MAIN)));
+        assertThat(store.get(cael.id()).type()).isEqualTo(CharacterType.ALT);
+        assertThat(store.get(aryn.id()).type()).isEqualTo(CharacterType.MAIN);
+        // Bolt has nothing pending, so it becomes main at once.
+        success(registration.makeMain(SERVER, USER, bolt.id()));
+        assertThat(store.get(aryn.id()).type()).isEqualTo(CharacterType.ALT);
+
+        // Aryn's change to alt is still pending, so it cannot become main again until it is decided.
+        String pending = "Aryn already has a change to alt waiting for an officer's approval. "
+                + "Ask for another change once an officer has decided.";
+        assertThat(refused(registration.makeMain(SERVER, USER, aryn.id()))).isEqualTo(pending);
+        assertThat(refused(registration.edit(edit(aryn, "Aryn", EqClass.CLERIC, EqRace.HUMAN,
+                CharacterType.MAIN)))).isEqualTo(pending);
+        assertThat(store.get(bolt.id()).type()).isEqualTo(CharacterType.MAIN);
+        assertThat(store.changes()).hasSize(2);
+
+        success(registration.approve(SERVER, OFFICER, changeOf(aryn).id()));
+        success(registration.makeMain(SERVER, USER, aryn.id()));
+
+        assertThat(store.get(aryn.id()).type()).isEqualTo(CharacterType.MAIN);
+        assertThat(store.get(bolt.id()).type()).isEqualTo(CharacterType.ALT);
+        assertThat(store.changes()).hasSize(2);
     }
 
     // ---------------------------------------------------------------- helpers
