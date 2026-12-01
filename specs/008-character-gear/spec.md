@@ -1,4 +1,4 @@
-# 008 Character gear and upgrade comparison: Spec
+# 008 Character gear, profiles and upgrade comparison: Spec
 
 Status: Draft
 Owner: Brian
@@ -17,6 +17,8 @@ That makes it easy to see whether an item is an upgrade before requesting a roll
   gear for a character I don't run the client on.
 - As a guild member, I want to see the difference between my current gear and an item up
   for rolling, so that I know quickly whether it is an upgrade.
+- As a guild member, I want to share a character profile that looks like the EQ inventory
+  window, with estimated stats, so that guildmates can see my gear when I choose.
 
 ## Rules and behaviour
 ### Uploading gear
@@ -31,6 +33,20 @@ That makes it easy to see whether an item is an upgrade before requesting a roll
 - R5: A dump for a name that has personas is ambiguous, because the file doesn't say the
   class. The member picks which persona it belongs to, and the website asks when the
   client has sent one.
+
+### Character profile
+- R11: Each character with uploaded gear has a profile. It shows the worn gear laid out
+  like the EQ inventory window, with the character's estimated stats (armour class, hit
+  points, mana, endurance, attributes and resists) added up from the gear.
+- R12: The profile can show buffs: the viewer can toggle common buffs on, and the
+  estimated stats then include their effects. Buffs are only a view and are not stored
+  with the character.
+- R13: The member sets each character profile's visibility: **private** (only the owner,
+  the default), **guild** (members of the same Discord server) or **public** (anyone with
+  the link). Gear comparisons (R6) are always private to the member.
+- R14: The member can share a profile in Discord (the bot posts a summary with a link)
+  and from the website (a link). Sharing follows the profile's visibility: a private
+  profile can't be shared.
 
 ### Comparing with offered items
 - R6: When an item is shown in a loot session, a member can ask for a comparison. They
@@ -61,14 +77,22 @@ That makes it easy to see whether an item is an upgrade before requesting a roll
 - [ ] AC7: Given a member asks for a comparison in Discord, then only that member sees it.
 - [ ] AC8: Given Aryn has personas, when a dump for Aryn is uploaded, then the member is
   asked which persona it belongs to.
+- [ ] AC9: Given Aryn's profile is private, then other members see nothing. Given it is set
+  to guild, members of the server can open it, and people outside the server can't.
+- [ ] AC10: Given Aryn's profile shows 3000 HP, when the viewer toggles on a buff that
+  adds 200 HP, then the profile shows 3200 HP. Turning it off shows 3000 again.
+- [ ] AC11: Given a guild-visible profile, when the member shares it in Discord, then the
+  bot posts a summary with a link to the profile.
 
 ## Out of scope
 - Bank and bag contents beyond worn gear. They may be stored, but are not compared.
 - Scoring whether an item is an upgrade overall (stat weights per class).
+- Exact in-game stat formulas. Profile stats are estimates added up from gear and buffs.
 
 ## Open questions
-- Q1: Who can see a character's gear: only its owner, or also officers or every member?
-- Q2: What age should trigger the stale-gear warning (R10)? A week?
-- Q3: The client is set up for one member. Several members who box on the same PC each
+- Q2: Which buffs should the profile offer, and where do their stat effects come from?
+  (To be researched in the plan, with the item data source in spec 004.)
+- Q3: What age should trigger the stale-gear warning (R10)? A week?
+- Q4: The client is set up for one member. Several members who box on the same PC each
   run their own client. Is that acceptable?
-- Q4: Need a sample `/outputfile inventory` file from Frostreaver to confirm the format.
+- Q5: Need a sample `/outputfile inventory` file from Frostreaver to confirm the format.

@@ -39,6 +39,9 @@ spec 001 (amendment of 2026-12-01).
   read from game data (spec 005), it counts as present when the member has marked it as
   attending for the raid.
 - R8: The loot master can turn off wish list requests for a loot session, or for one item.
+- R9: A wish list is private by default: no one but its owner sees it, officers included.
+  The member can make a character's wish list public, so that every member of the Discord
+  server can see it.
 
 ## Acceptance criteria
 - [ ] AC1: Given Aryn (main, Cleric) wishes for a cleric item and is present, when the item
@@ -54,13 +57,14 @@ spec 001 (amendment of 2026-12-01).
   it is refused.
 - [ ] AC7: Given the loot master turned off wish lists for the session, then no automatic
   requests are made.
+- [ ] AC8: Given a private wish list, then other members and officers can't see it. Given
+  the member makes it public, then every member of the server can.
 
 ## Out of scope
 - Priority or point systems (DKP and similar). A wish list only requests a roll.
 - Reading attendance from game data (spec 005).
 
 ## Open questions
-- Q1: Should wish lists be visible to other members or officers, or only to their owner?
 - Q2: Should presence mean the character itself is in the raid, or that the member has any
   character in the raid? This matters for tier 3 alts, which are often not logged in.
 - Q3: Is there a limit on wish list length?
