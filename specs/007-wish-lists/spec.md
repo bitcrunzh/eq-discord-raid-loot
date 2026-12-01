@@ -25,9 +25,10 @@ spec 001 (amendment of 2026-12-01).
 - R2: A character can't wish for an item it can't use by class and race. Items with
   unknown or ambiguous stats can be wished for.
 - R3: When a wished item is shown in a loot session, and the character is present in the
-  raid (R7), the bot requests a roll for the character in its tier. A main requests in
-  tier 1, a box in tier 2, and an alt or persona in tier 3, following the eligibility rules
-  of spec 001.
+  raid (R7), the bot requests a roll for the character in its tier: a main in tier 1, and
+  a box (a present alt, or a present persona of an alt) in tier 2, following the
+  eligibility rules of spec 001. Wish lists never make tier 3 requests, so characters that
+  aren't in the raid don't roll from their wish list.
 - R4: If several of a member's characters wish for the same item in the same tier, the
   bot uses the one the member ranked highest. Each wish list entry has a priority, set by
   the member.
@@ -35,9 +36,10 @@ spec 001 (amendment of 2026-12-01).
   can withdraw or change them like any other request until the window closes.
 - R6: When a character is awarded an item on its wish list, the entry is removed. The
   member can mark an entry to keep after an award (for items they need more than one of).
-- R7: A character counts as present when it is attending the raid. Until attendance is
-  read from game data (spec 005), it counts as present when the member has marked it as
-  attending for the raid.
+- R7: A character counts as present when it is detected in the raid from game data: its
+  name appears in the EQ log during the raid (for example in raid or group messages), or
+  in a raid attendance dump (`/outputfile raidlist`) picked up by the client. Presence
+  detection is shared with spec 005 (raid attendance).
 - R8: The loot master can turn off wish list requests for a loot session, or for one item.
 - R9: A wish list is private by default: no one but its owner sees it, officers included.
   The member can make a character's wish list public, so that every member of the Discord
@@ -47,8 +49,12 @@ spec 001 (amendment of 2026-12-01).
 - [ ] AC1: Given Aryn (main, Cleric) wishes for a cleric item and is present, when the item
   is shown, then a tier 1 request for Aryn appears, marked "from wish list".
 - [ ] AC2: Given the same, but Aryn is not present, then no request is made.
-- [ ] AC3: Given a member's box and alt both wish for an item in tier 3, then only the
-  higher-priority character is requested.
+- [ ] AC3: Given two of a member's boxes are present and both wish for an item, then only
+  the higher-priority one is requested in tier 2.
+- [ ] AC9: Given an alt wishes for an item but isn't present, then no request is made for
+  it in any tier.
+- [ ] AC10: Given Bolt appears in the latest raid attendance dump, then Bolt counts as
+  present.
 - [ ] AC4: Given an automatic request, when the member withdraws it before the window
   closes, then they are not rolled for.
 - [ ] AC5: Given Aryn wins a wished item, then the entry is removed from the wish list,
@@ -65,6 +71,4 @@ spec 001 (amendment of 2026-12-01).
 - Reading attendance from game data (spec 005).
 
 ## Open questions
-- Q2: Should presence mean the character itself is in the raid, or that the member has any
-  character in the raid? This matters for tier 3 alts, which are often not logged in.
 - Q3: Is there a limit on wish list length?
