@@ -11,7 +11,7 @@ Each task is done when its tests pass and `./gradlew build` is green.
 - [x] T2 (#3): Flyway V2 with `discord_server`, `member`, `eq_character`, `character_change`
   and `roster_import`, plus JPA entities and repositories. Integration tests for the
   unique indexes. (R4, R5, R7; AC16)
-- [ ] T3 (#4): `CharacterRegistry.add`, `edit`, `remove`, `makeMain` and `list` with approval
+- [x] T3 (#4): `CharacterRegistry.add`, `edit`, `remove`, `makeMain` and `list` with approval
   off. (R3–R7, R16, R17; AC2–AC8, AC10, AC12)
 - [ ] T4 (#5): Approval flow: pending characters and changes, `approve`, `reject` with reason,
   and old values kept until approval. (R9, R10; AC13–AC15)
