@@ -64,9 +64,8 @@ received which item.
 - Server: EverQuest TLP **Frostreaver** (Daybreak live servers' log format and item data).
 
 ## Open questions
+Answered in the approved plan: Q3 (PostgreSQL) and Q4 (a per-member token issued on the
+website).
 - Q2: Hosting target for the Docker container (home PC, VPS, managed host)?
-- Q3: Which database (PostgreSQL is the default proposal)?
-- Q4: How does the client agent authenticate to the server (for example a per-member token
-  issued on the website after Discord login)?
 - Q5: Which "other triggerable outputs" besides log files (e.g. `/output raidlist`,
   `/output guildlist`, inventory dumps)?
