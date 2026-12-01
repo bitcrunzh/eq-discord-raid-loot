@@ -182,6 +182,30 @@ class CharacterRegistryTest {
                 EqClass.WIZARD, EqRace.OGRE, CharacterType.MAIN)))).isEqualTo("An Ogre cannot be a Wizard in EverQuest.");
     }
 
+    @Test
+    void nameLongerThanTheDatabaseColumnIsRefusedWithItsOwnReason() {
+        String tooLong = "A" + "b".repeat(CharacterRegistry.MAX_NAME_LENGTH);
+
+        assertThat(refused(registry.add(new AddCharacter(serverId, member.getDiscordUserId(), tooLong,
+                EqClass.CLERIC, EqRace.HUMAN, CharacterType.MAIN))))
+                .isEqualTo("A character name may be at most 64 letters long.");
+        assertThat(registry.list(serverId, member.getDiscordUserId())).isEmpty();
+
+        added("A" + "b".repeat(CharacterRegistry.MAX_NAME_LENGTH - 1), EqClass.CLERIC, EqRace.HUMAN,
+                CharacterType.MAIN);
+    }
+
+    @Test
+    void characterCannotBeEditedIntoAPersonaOfItself() {
+        CharacterView aryn = added("Aryn", EqClass.CLERIC, EqRace.HUMAN, CharacterType.MAIN);
+
+        assertThat(refused(registry.edit(new EditCharacter(serverId, member.getDiscordUserId(), aryn.id(), "Aryn",
+                EqClass.WIZARD, EqRace.HUMAN, CharacterType.PERSONA))))
+                .startsWith("A character cannot be a persona of itself.");
+
+        assertThat(inList(aryn.id()).type()).isEqualTo(CharacterType.MAIN);
+    }
+
     private CharacterView added(String name, EqClass eqClass, EqRace race, CharacterType type) {
         return success(registry.add(new AddCharacter(serverId, member.getDiscordUserId(), name, eqClass, race, type)));
     }

@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -29,8 +30,11 @@ import eqloot.shared.RaceClassRules;
  * website and the Discord commands, which both call it, behave the same (R2).
  *
  * <p>Each call runs in one transaction. Rules are checked here so the member gets a clear
- * reason. The database unique indexes are a backstop for two requests that race each other;
- * a clash there is returned as a refusal too.
+ * reason. Two requests that race each other are kept apart in two ways: the character being
+ * changed, and the main or alt a persona is added to, are locked for the transaction, so a
+ * persona cannot be added to a character that is being renamed or removed (R5); and the
+ * database unique indexes catch clashing names and mains. A clash there, or a lock that cannot
+ * be taken, is returned as a refusal too.
  *
  * <p>Only the case where approval is not required is handled so far: changes apply at once
  * and characters are {@link CharacterState#ACTIVE} (AC12). The approval flow (R9, R10) is
@@ -41,6 +45,8 @@ public class CharacterRegistry {
 
     static final String CONTACT_OFFICER =
             "%s is already registered by another member. If it is your character, contact an officer.";
+    /** Longest name the database stores (eq_character.name). */
+    static final int MAX_NAME_LENGTH = 64;
     static final String CONCURRENT_CHANGE = "Your change clashed with another change made at the same time. "
             + "Check your characters and try again. If a name is registered by another member, contact an officer.";
 
@@ -233,8 +239,12 @@ public class CharacterRegistry {
                     + " has personas, so it cannot become a persona. Remove its personas first.");
         }
         Optional<EqCharacterEntity> owner = findOwnMainOrAlt(character.getMember(), name);
-        if (owner.isEmpty() || owner.get().getId().equals(character.getId())) {
+        if (owner.isEmpty()) {
             return noMainOrAltNamed(name);
+        }
+        if (owner.get().getId().equals(character.getId())) {
+            return RegistryResult.refused("A character cannot be a persona of itself. Give "
+                    + character.getName() + " the name of another of your mains or alts.");
         }
         Optional<String> clash = checkPersonaClass(owner.get(), eqClass, character);
         if (clash.isPresent()) {
@@ -261,6 +271,9 @@ public class CharacterRegistry {
             CharacterName.of(name);
         } catch (IllegalArgumentException e) {
             return Optional.of("A character name may contain letters only.");
+        }
+        if (name.strip().length() > MAX_NAME_LENGTH) {
+            return Optional.of("A character name may be at most " + MAX_NAME_LENGTH + " letters long.");
         }
         if (eqClass == null) {
             return Optional.of("Choose the character's class.");
@@ -339,17 +352,25 @@ public class CharacterRegistry {
         return members.findByServerIdAndDiscordUserId(serverId, discordUserId);
     }
 
-    /** A character that is not removed, in the server, and owned by the member. */
+    /**
+     * A character that is not removed, in the server, and owned by the member. It is locked for
+     * the transaction, so no persona is added to it while it is changed or removed (R5).
+     */
     private Optional<EqCharacterEntity> findOwnCharacter(long serverId, long discordUserId, long characterId) {
-        return findMember(serverId, discordUserId).flatMap(member -> characters.findById(characterId)
+        return findMember(serverId, discordUserId).flatMap(member -> characters.findByIdForUpdate(characterId)
                 .filter(c -> !c.isRemoved())
                 .filter(c -> c.getServer().getId() == serverId)
                 .filter(c -> c.getMember().getId().equals(member.getId())));
     }
 
-    /** R5: the member's own main or alt with this name, which a persona belongs to. */
+    /**
+     * R5: the member's own main or alt with this name, which a persona belongs to. It is locked
+     * for the transaction, so it cannot be renamed or removed while the persona is saved.
+     */
     private Optional<EqCharacterEntity> findOwnMainOrAlt(MemberEntity member, CharacterName name) {
-        return nonPersonasNamed(member.getServer(), name).stream()
+        return characters.findForUpdateByServerIdAndNameKeyAndRemovedAtIsNull(member.getServer().getId(), key(name))
+                .stream()
+                .filter(c -> c.getType() != CharacterType.PERSONA)
                 .filter(c -> c.getMember().getId().equals(member.getId()))
                 .findFirst();
     }
@@ -363,8 +384,9 @@ public class CharacterRegistry {
     // ---------------------------------------------------------------- helpers
 
     /**
-     * Runs one registry call in a transaction. A unique index violation means another request
-     * changed the same characters at the same time; the member gets a refusal, not an error.
+     * Runs one registry call in a transaction. A unique index violation, or a lock that cannot
+     * be taken (for example a deadlock), means another request changed the same characters at
+     * the same time; the member gets a refusal, not an error.
      */
     private RegistryResult<CharacterView> inTransaction(Supplier<RegistryResult<CharacterView>> work) {
         try {
@@ -375,7 +397,7 @@ public class CharacterRegistry {
                 }
                 return result;
             });
-        } catch (DataIntegrityViolationException e) {
+        } catch (DataIntegrityViolationException | ConcurrencyFailureException e) {
             return RegistryResult.refused(CONCURRENT_CHANGE);
         }
     }
