@@ -28,6 +28,8 @@ That makes it easy to see whether an item is an upgrade before requesting a roll
 - R3: The client agent notices when a dump file is written or changed, and sends it to the
   server for the character the file belongs to. It sends dumps only for characters
   registered to the member the client is set up for.
+  One client serves one member and watches every EQ installation folder on that PC that
+  the member configures (spec 000).
 - R4: A new dump replaces the character's earlier gear. The upload time is stored and
   shown with the gear.
 - R5: A dump for a name that has personas is ambiguous, because the file doesn't say the
@@ -93,6 +95,4 @@ That makes it easy to see whether an item is an upgrade before requesting a roll
 ## Open questions
 - Q2: Which buffs should the profile offer, and where do their stat effects come from?
   (To be researched in the plan, with the item data source in spec 004.)
-- Q4: The client is set up for one member. Several members who box on the same PC each
-  run their own client. Is that acceptable?
 - Q5: Need a sample `/outputfile inventory` file from Frostreaver to confirm the format.

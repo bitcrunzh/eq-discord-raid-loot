@@ -73,6 +73,12 @@ received which item.
   on the PC running the client can choose which of these it watches and where it looks
   for them (the EQ folder and log folder).
 
+- Client and PCs: a member plays on one or more PCs, and two members never share a PC. A
+  member can run several EQ instances on one PC, from one installation folder or from
+  several. So one client runs per PC, serves one member, and watches every configured EQ
+  installation folder on that PC, picking up the logs and output files of all the
+  member's characters in them, not just one active character.
+
 ## Open questions
 Answered in the approved plan: Q3 (PostgreSQL) and Q4 (a per-member token issued on the
 website).
