@@ -10,6 +10,22 @@ AC11). Per-server settings live in the database and are changed by officers. Log
 Discord OAuth2. Discord roles are always checked through the bot, so an officer change in
 Discord takes effect straight away.
 
+### Layers (owner decision, 2026-12-01)
+Business logic is kept separate from the database, so that storage can change without
+touching the rules:
+- **Domain** (`eqloot.server.registry.domain`): plain Java, no Spring, JPA or Jakarta
+  types. It holds the character model and every rule (R3–R10, R16, R17), and declares the
+  storage it needs as a port interface (for example `CharacterStore`).
+- **Application service** (`CharacterRegistry`): the Spring entry point used by the
+  adapters. It opens the transaction, calls the domain, and returns results. It holds no
+  rules itself.
+- **Persistence adapter** (`eqloot.server.registry.persistence`): the JPA entities and
+  Spring Data repositories, plus an implementation of the port that maps between entities
+  and the domain model. Locking and unique-index errors are handled here and reported to
+  the domain in domain terms.
+- An architecture test checks that the domain package doesn't depend on Spring, JPA,
+  Jakarta or the persistence package.
+
 ## Components touched
 shared (EQ classes, races and valid combinations), server-core (registry, approvals,
 roster cleanup), server-web (login and pages), server-bot (`/char`, `/config`, approval
