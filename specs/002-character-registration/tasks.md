@@ -8,7 +8,7 @@ Each task is done when its tests pass and `./gradlew build` is green.
 ### Domain
 - [x] T1 (#2): `EqClass`, `EqRace` and `RaceClassRules` in `shared`, with a test of the full
   race/class chart. (R6; AC7)
-- [ ] T2 (#3): Flyway V2 with `discord_server`, `member`, `eq_character`, `character_change`
+- [x] T2 (#3): Flyway V2 with `discord_server`, `member`, `eq_character`, `character_change`
   and `roster_import`, plus JPA entities and repositories. Integration tests for the
   unique indexes. (R4, R5, R7; AC16)
 - [ ] T3 (#4): `CharacterRegistry.add`, `edit`, `remove`, `makeMain` and `list` with approval
