@@ -22,8 +22,9 @@ spec 001 (amendment of 2026-12-01).
 ## Rules and behaviour
 - R1: A member can add items to, and remove items from, the wish list of any character
   they own, on the website and in Discord. Items are found with the item search (spec 004).
-- R2: A character can't wish for an item it can't use by class and race. Items with
-  unknown or ambiguous stats can be wished for.
+- R2: A character can only wish for items it can use by class and race (spec 004). An
+  item whose stats are unknown or ambiguous can't be added, because its use can't be
+  checked. There is no limit on the number of items on a wish list.
 - R3: When a wished item is shown in a loot session, and the character is present in the
   raid (R7), the bot requests a roll for the character in its tier: a main in tier 1, and
   a box (a present alt, or a present persona of an alt) in tier 2, following the
@@ -34,8 +35,13 @@ spec 001 (amendment of 2026-12-01).
   the member.
 - R5: The bot marks automatic requests as "from wish list" in the roll message. The member
   can withdraw or change them like any other request until the window closes.
-- R6: When a character is awarded an item on its wish list, the entry is removed. The
-  member can mark an entry to keep after an award (for items they need more than one of).
+- R6: When a character loots an item on its wish list, the entry is removed
+  automatically. Looting is detected from the EQ log (spec 003), or from an award to the
+  character if the log hasn't shown it yet.
+- R10: If the character still has other wishes for the same slot or slots as the looted
+  item, the bot sends the member a Discord message asking them to review those wishes.
+  For each one, it shows how it compares with the item just looted (the stat differences,
+  as in spec 008), with a button to remove it and one to keep it.
 - R7: A character counts as present when it is detected in the raid from game data: its
   name appears in the EQ log during the raid (for example in raid or group messages), or
   in a raid attendance dump (`/outputfile raidlist`) picked up by the client. Presence
@@ -57,8 +63,12 @@ spec 001 (amendment of 2026-12-01).
   present.
 - [ ] AC4: Given an automatic request, when the member withdraws it before the window
   closes, then they are not rolled for.
-- [ ] AC5: Given Aryn wins a wished item, then the entry is removed from the wish list,
-  unless it was marked to keep.
+- [ ] AC5: Given Aryn loots a wished item, then the entry is removed from the wish list.
+- [ ] AC11: Given Aryn loots a wished chest item and also wishes for two other chest items,
+  then the member gets a Discord message comparing both with the looted item, and pressing
+  Remove on one removes it from the wish list.
+- [ ] AC12: Given an item whose stats lookup failed, when the member adds it to a wish
+  list, then it is refused with a reason.
 - [ ] AC6: Given a warrior, when the member adds a cleric-only item to its wish list, then
   it is refused.
 - [ ] AC7: Given the loot master turned off wish lists for the session, then no automatic
@@ -71,4 +81,4 @@ spec 001 (amendment of 2026-12-01).
 - Reading attendance from game data (spec 005).
 
 ## Open questions
-- Q3: Is there a limit on wish list length?
+None at the moment.
