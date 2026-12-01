@@ -2,7 +2,7 @@
 
 Status: Approved
 Owner: Brian
-Last updated: 2026-11-29
+Last updated: 2026-12-01
 
 ## Summary
 Guild members register the EQ characters they own, either on the website (logging in
@@ -37,6 +37,9 @@ and 3, and which characters can use an item.
   into an alt. A member with no main can roll only in tiers 2 and 3 (spec 001).
 - R5: A persona has the same name as one of the member's own mains or alts, but a
   different class. Its race can differ from that character's, and is chosen per persona.
+  Personas follow their main or alt: renaming it renames its personas, and removing it
+  removes its personas. A main or alt can't change to the class of one of its personas,
+  and one that has personas can't itself become a persona.
 - R6: Race and class must be a valid EQ combination, for each character and each persona.
 - R7: A character name (apart from personas of it) belongs to one member. If a member
   tries to add a name another member already owns, the website refuses and tells them to
