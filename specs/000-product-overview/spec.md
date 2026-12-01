@@ -68,8 +68,11 @@ received which item.
   the certificate (for example the NAS's own reverse proxy with Let's Encrypt), or the
   deployment handles HTTPS and Let's Encrypt itself.
 
+- Client inputs (answers Q5): by default the client watches the EQ log file and the
+  `/outputfile raidlist`, `/outputfile guild` and `/outputfile inventory` files. The user
+  on the PC running the client can choose which of these it watches and where it looks
+  for them (the EQ folder and log folder).
+
 ## Open questions
 Answered in the approved plan: Q3 (PostgreSQL) and Q4 (a per-member token issued on the
 website).
-- Q5: Which "other triggerable outputs" besides log files (e.g. `/output raidlist`,
-  `/output guildlist`, inventory dumps)?
