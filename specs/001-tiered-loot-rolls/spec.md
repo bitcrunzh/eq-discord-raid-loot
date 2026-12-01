@@ -1,13 +1,23 @@
 # 001 Tiered loot rolls in Discord: Spec
 
-Status: Approved
+Status: Review (amendment of 2026-12-01; the previously approved version is in git history)
 Owner: Brian
-Last updated: 2026-11-29
+Last updated: 2026-12-01
+
+> **Amendment under review (2026-12-01).** Brian asked for these changes:
+> - Members request rolls for every tier (main, box, alt or persona) during **one roll
+>   window**. When the window closes, the bot resolves all tiers in order at once.
+> - Several items started together get a longer default window, so that people have time
+>   to work out which items they need.
+> - Tier 3 can be rolled with an alt or persona that isn't registered yet, in a quick way.
+>
+> Changed rules: R4, R5, R7, R8, R13, R14 and R23. New rules: R29–R33. Changed acceptance
+> criteria: AC10, AC12 and AC13. New ones: AC25–AC32. The plan and tasks are updated after this amendment is approved.
 
 ## Summary
-When items drop in a raid, the raid loot master opens rolls for them in Discord. The bot
-runs the guild's tiered process: mains roll first, then attending boxes, then alts and
-personas. The bot generates every roll and announces the winners in Discord. An item stops
+When items drop in a raid, the raid loot master opens rolls for them in Discord. Members ask
+to roll during one roll window, for any tier they want. When the window closes, the bot runs
+the guild's tiered process: mains first, then attending boxes, then alts and personas. The bot generates every roll and announces the winners in Discord. An item stops
 at the first tier that uses up all of its copies. Several items can roll at the same time.
 Every award is recorded.
 
@@ -27,6 +37,12 @@ Every award is recorded.
   automatic countdown, so that I can run quick rolls hands-off or slow ones by hand.
 - As the raid loot master, I want several items rolling at the same time, so that loot
   goes out faster after a big kill.
+- As the raid loot master, I want every tier settled in one roll window, so that loot is
+  handed out quickly without opening a round per tier.
+- As a guild member, I want to ask for my main, box and alt rolls at once, so that I don't
+  have to wait for each tier to open.
+- As a guild member, I want to roll in tier 3 with an alt or persona I haven't registered,
+  without leaving Discord, so that a missing registration never costs me an item.
 - As a guild member, I want the bot to roll for me and announce the result in Discord,
   so that the process is fair and visible to everyone.
 - As a guild member, I want to pick which of my characters I roll for in the box and
@@ -49,18 +65,29 @@ Every award is recorded.
   or finds with the item search in Discord or on the website (spec 004). The loot master **shows** an item in
   Discord, together with its stats view (spec 004). From that moment members
   can sign up to roll on it, before rolling starts. The loot master then **starts** the roll, which
-  opens tier 1.
-- R5: When a tier opens, the bot immediately rolls for every member who signed up for that
-  tier. Members who did not sign up can still roll while the tier is open.
+  starts the **roll window**.
+- R5: From the moment an item is shown until its roll window closes, a member can **request
+  to roll** in any of the three tiers: tier 1 with their main, tier 2 with a box, and tier 3
+  with an alt or persona. A member can request in more than one tier for the same item.
+  They can withdraw or change a request until the window closes.
 - R6: Several rolls (different items) can be shown or open at the same time. Each one runs
   its own tiers independently.
 - R7: When starting a roll, the loot master chooses a timing mode:
-  - **Automatic countdown** (default): each tier closes after a countdown, 10 seconds by
-    default. The bot shows the countdown.
-  - **Manual**: the loot master closes each tier when they choose.
-- R8: In automatic mode the loot master can still close the current tier early or cancel
-  the roll.
-- R9: There is no explicit pass. A member who does not sign up or roll in a tier has passed.
+  - **Automatic countdown** (default): the roll window closes after a countdown. The bot
+    shows the countdown. The default is 10 seconds for a single item. When several items
+    are started together, they share one window with a longer default (R29).
+  - **Manual**: the loot master closes the window when they choose.
+- R8: In automatic mode the loot master can still close the window early, extend it, or
+  cancel the roll.
+- R9: There is no explicit pass. A member who does not request a roll in a tier has passed
+  in that tier.
+- R29: When the loot master starts several items at once, they share one roll window. Its
+  default length is 30 seconds. The loot master can set the single-item and multi-item
+  defaults per Discord server, and change the length when starting.
+- R30: When the window closes, the bot resolves the tiers in order, at once: tier 1 among
+  the tier 1 requests, then any copies left among the tier 2 requests, then tier 3. Rolls
+  are generated only for the tiers that are reached. Requests in tiers that are never
+  reached are kept in history as not needed.
 
 ### Eligibility
 - R10: A member can roll only if they have registered their characters (spec 002) and have
@@ -69,9 +96,21 @@ Every award is recorded.
   cannot roll in tier 1.
 - R12: Tier 2 (boxes): the member picks one of their non-main characters that is attending
   the raid. Mains cannot roll in tier 2.
-- R13: Tier 3 (alts and personas): the member picks any character they own, attending or not.
-- R14: A member can roll with only one character per tier for a given item. When signing up
-  in advance, the member picks the character for tiers 2 and 3 at sign-up.
+- R13: Tier 3 (alts and personas): the member picks any character they own, attending or not,
+  or an unregistered character (R31).
+- R14: A member can roll with only one character per tier for a given item. The member picks
+  the character for tiers 2 and 3 when they make the request.
+- R31: In tier 3 a member can request with a character that isn't registered, by giving its
+  name, class and race in the same Discord step as the request. The bot remembers what the
+  member entered and offers it next time. The usual name rules apply: a name that belongs
+  to another member is refused (spec 002 R7), and a name the member already owns with
+  another class counts as a persona of it.
+- R32: After an award to an unregistered character, the bot offers the member a one-click
+  "add to my characters". The server's approval setting applies (spec 002). The award
+  records the name, class and race as given, and links to the character once it is
+  registered.
+- R33: Unregistered characters can only roll in tier 3. Tier 1 needs a registered main,
+  and tier 2 needs a registered character that is attending.
 - R15: A character can roll only if the item is usable by its class and race, according to
   the item's stats (spec 004). Characters that cannot use the item are not offered as a
   choice, and their rolls are rejected.
@@ -95,9 +134,9 @@ Every award is recorded.
 - R21: Copies not won in a tier pass on to the next tier. When all copies are won, the roll
   ends and later tiers do not open.
 - R22: Copies still unwon after tier 3 are recorded as unclaimed.
-- R23: The loot master can reroll an item at any time, for any reason. A reroll voids the
-  results of the current tier and opens that tier again for everyone eligible. Voided
-  rolls are kept in history, marked as voided.
+- R23: The loot master can reroll an item at any time, for any reason. A reroll voids
+  the item's results and opens a new roll window. The earlier requests carry over and can
+  be changed. Voided rolls are kept in history, marked as voided.
 
 ### Awarding and recording
 - R24: The bot announces every winner in Discord: item, character, member, tier and roll.
@@ -129,13 +168,14 @@ Every award is recorded.
   the member cannot roll in tier 1, but can roll in tier 3 with a cleric alt.
 - [ ] AC9: Given an item whose stats lookup failed or was ambiguous, then the item is
   marked in Discord and every otherwise eligible character can roll.
-- [ ] AC10: Given an item is shown but not started, when a member signs up, then the bot
-  rolls for them as soon as the tier they signed up for opens.
+- [ ] AC10: Given an item is shown but not started, when a member requests a roll, then
+  the request counts in the roll window when the item starts.
 - [ ] AC11: Given two items are open at once, then rolls, timers and winners of one do not
   affect the other.
-- [ ] AC12: Given the loot master starts a roll without choosing a mode, then each tier
-  closes automatically after 10 seconds.
-- [ ] AC13: Given manual mode, then the tier stays open until the loot master closes it.
+- [ ] AC12: Given the loot master starts a single item without choosing a mode, then
+  the roll window closes automatically after 10 seconds.
+- [ ] AC13: Given manual mode, then the roll window stays open until the loot master
+  closes it.
 - [ ] AC14: Given a tie for the last copy, then only the tied members reroll, and this
   repeats until one of them wins.
 - [ ] AC15: Given a member's main won a copy in tier 1 and a copy is left, then the member
@@ -157,6 +197,24 @@ Every award is recorded.
   0 and 100 inclusive, and both 0 and 100 can occur.
 - [ ] AC24: Given the loot master starts a roll with range 50 to 200, then every roll
   value, including tie breaks, is between 50 and 200 inclusive.
+- [ ] AC25: Given 1 copy, and requests from a main in tier 1 and a box in tier 2, when the
+  window closes, then the main wins and no tier 2 roll is generated.
+- [ ] AC26: Given 2 copies, one tier 1 request, and requests in tiers 2 and 3, when the
+  window closes, then the main wins one copy and tier 2 is resolved for the other copy in
+  the same step.
+- [ ] AC27: Given a member requested in tiers 1 and 3 for an item with 2 copies, and their
+  main wins in tier 1, then their tier 3 request still counts if a copy reaches tier 3.
+- [ ] AC28: Given the loot master starts three items together without setting a length,
+  then they share one roll window of 30 seconds.
+- [ ] AC29: Given a member requests tier 3 with the unregistered name Velorin, class Wizard
+  and race Erudite, then the request is accepted, and if Velorin wins, the bot offers to
+  add Velorin to the member's characters.
+- [ ] AC30: Given the name Velorin belongs to another member, when a member requests tier 3
+  with Velorin, then it is refused.
+- [ ] AC31: Given a member tries to request tier 1 or tier 2 with an unregistered
+  character, then it is refused.
+- [ ] AC32: Given a member withdraws a request before the window closes, then they are
+  not rolled for in that tier.
 
 ## Out of scope
 - Reading dropped items and the actual looter from logs (spec 003).
@@ -165,4 +223,11 @@ Every award is recorded.
 - Handing the item over in game. That stays manual.
 
 ## Open questions
-None at the moment.
+- Q1 (amendment): Is 30 seconds a good default for a shared multi-item window? Should it
+  instead grow with the number of items (for example 10 seconds plus 5 seconds per extra
+  item)?
+- Q2 (amendment): R10 requires a registered main to roll at all. Should a member with no
+  registered characters be able to roll in tier 3 with an unregistered character (R31)?
+  The draft keeps R10, so a main is still required.
+- Q3 (amendment): Should the bot show who requested in which tier while the window is
+  open, or only when it closes?
