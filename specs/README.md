@@ -7,7 +7,7 @@ See `CLAUDE.md` for the process rules and `_templates/` for starting points.
 |-----|--------------------------------------|----------|----------|-------|
 | 000 | Product overview and architecture    | Approved | Approved | Approved (done except T2) |
 | 001 | Tiered loot rolls in Discord         | Approved | Approved | Approved |
-| 002 | Character registration               | Approved | –        | –     |
+| 002 | Character registration               | Approved | Approved | Approved |
 | 003 | Loot intake from the EQ log          | Approved | –        | –     |
 | 004 | Item stats lookup and Discord embeds | Approved | –        | –     |
 
