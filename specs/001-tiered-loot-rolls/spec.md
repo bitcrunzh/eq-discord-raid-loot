@@ -44,8 +44,9 @@ Every award is recorded.
   offers them as the defaults next time.
 - R3: A roll is for one item with a quantity N ≥ 1. Copies of the same item that drop
   together are rolled together as one roll with quantity N.
-- R4: Items come from the loot intake (spec 003), where the loot master picks which
-  dropped items to include, or are entered by hand. The loot master **shows** an item in
+- R4: Items come from a drop (spec 003): either a boss drop picked up from the loot
+  channel, or a donated or passed-on item that the loot master links in the loot channel
+  or finds with the item search in Discord or on the website (spec 004). The loot master **shows** an item in
   Discord, together with its stats view (spec 004). From that moment members
   can sign up to roll on it, before rolling starts. The loot master then **starts** the roll, which
   opens tier 1.
@@ -82,8 +83,11 @@ Every award is recorded.
   rolling with an alt in tier 3).
 
 ### Rolling and winning
-- R18: The bot generates each roll as a random integer from 1 to 100 inclusive and posts it
-  in the roll's Discord message or thread.
+- R18: The bot generates each roll as a random integer in the roll's range, both ends
+  inclusive, and posts it in the roll's Discord message or thread. The default range is
+  0 to 100, the same as the in-game `/random 100`. When starting a roll, the loot master
+  can set another range, like the in-game `/random 50 200` (50 to 200). The range is shown
+  on the roll message and applies to every tier and tie break of that roll.
 - R19: When a tier closes, the highest rolls win, one copy each, up to the copies left.
   With 2 copies, the two highest rollers win.
 - R20: Ties for the last copy are resolved by a reroll between the tied members only. The
@@ -149,6 +153,10 @@ Every award is recorded.
 - [ ] AC21: Given no one wins a copy in any tier, then that copy is recorded as unclaimed.
 - [ ] AC22: Every award records item, roll winner, assigned character, member, tier, roll
   value, raid, time, and (once known) the actual looter.
+- [ ] AC23: Given a roll started with the default range, then every roll value is between
+  0 and 100 inclusive, and both 0 and 100 can occur.
+- [ ] AC24: Given the loot master starts a roll with range 50 to 200, then every roll
+  value, including tie breaks, is between 50 and 200 inclusive.
 
 ## Out of scope
 - Reading dropped items and the actual looter from logs (spec 003).

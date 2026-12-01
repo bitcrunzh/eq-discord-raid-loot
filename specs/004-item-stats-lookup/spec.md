@@ -27,6 +27,9 @@ name matches more than one item, it is marked and nobody is filtered out.
   may pick the right one from the matches, which clears the mark.
 - R6: For not found or ambiguous items, class and race filtering is skipped (spec 001).
 - R7: Lookup results are cached so that the same item is not fetched again for every raid.
+- R8: The loot master can search for items by name, with suggestions as they type, in
+  Discord and on the website. A chosen item can start a new donated drop or be added to an
+  open drop (spec 003).
 
 ## Acceptance criteria
 - [ ] AC1: Given a known item, when it is shown, then Discord displays an embed with its
@@ -35,6 +38,8 @@ name matches more than one item, it is marked and nobody is filtered out.
 - [ ] AC3: Given a name that matches two items, then it is marked ambiguous and anyone may
   roll, unless the loot master picks the right match.
 - [ ] AC4: Given an item looked up before, then the cached result is used.
+- [ ] AC5: Given the loot master types "Sanguine" in the item search, then matching items
+  such as Sanguine Eyepatch are suggested, and choosing one adds it with its stats view.
 
 ## Out of scope
 - Editing item data by hand (could be a later feature).

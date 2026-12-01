@@ -47,6 +47,8 @@ received which item.
 - **Loot dump**: the list of items the loot master posts to a dedicated in-game chat
   channel after a kill, so the log reader can pick them up.
 - **Item stats**: an item's details, including which classes and races can use it.
+- **Drop**: a group of items offered for rolling together (the guild also calls it an
+  auction). Its source is a boss kill, or donated for items given away or passed on.
 - **Roll**: the process of handing out one item (with N copies) through the tiers.
 - **Award**: the assignment of one copy of an item to a character, recorded in history.
 
