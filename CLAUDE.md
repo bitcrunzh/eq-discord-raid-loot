@@ -41,11 +41,38 @@ No code without a spec. Every feature lives in `specs/NNN-short-name/`:
 Rules:
 - Each document moves through `Draft` → `Review` → `Approved`. Write the next document
   only after the previous one is `Approved` by the project owner.
-- Implement from `tasks.md` only. Tick tasks off as they are done.
+- Implement from `tasks.md` only, following the task workflow below. Tick tasks off as
+  they are done.
 - If implementation reveals the spec is wrong, update the spec first, then the code.
 - Acceptance criteria in `spec.md` become tests.
 - Start new features from `specs/_templates/`. Number them in order (`002-…`, `003-…`).
 - Keep `specs/README.md` (the feature index) up to date.
+
+## Task workflow (agents)
+
+Every task in an approved `tasks.md` is a GitHub issue titled `NNN-Tn: …`, attached as a
+sub-issue to the feature's tracking issue (`NNN: <feature>`). The task line in `tasks.md`
+carries its issue number, for example `T3 (#4):`. Tasks are done one at a time, in order, by three separate agents
+in `.claude/agents/`, coordinated by the main session (the orchestrator):
+
+1. **Branch**: the orchestrator creates `task/NNN-Tn-short-name` from `main`.
+2. **Acceptance tests**: `acceptance-test-writer` writes tests for the task's acceptance
+   criteria from the spec and plan only, and commits them. It never sees the
+   implementation. Tasks without acceptance criteria skip this step.
+3. **Implementation**: `task-implementer` implements the task until `./gradlew build` is
+   green, without changing the acceptance tests.
+4. **Review**: `code-reviewer` reviews the diff for scope, spec and architecture
+   compliance, and quality, and returns APPROVED or CHANGES REQUESTED with numbered
+   findings.
+5. **Fix loop**: the orchestrator passes the review findings verbatim to a new
+   `task-implementer` run, then reviews again. At most 3 rounds; after that the
+   orchestrator stops and asks the project owner.
+6. **Pull request**: the orchestrator opens a PR titled `NNN-Tn: <task>` with
+   `Closes #<issue>`, and posts each review round on the PR as a comment, so the history
+   is visible. The project owner merges.
+
+Agents must not take on work from other tasks. Anything they notice outside the task's
+scope goes in their report, and the orchestrator adds it as a new issue if needed.
 
 ## Conventions
 
