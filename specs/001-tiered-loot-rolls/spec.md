@@ -57,7 +57,8 @@ Every award is recorded.
   permission is allowed to step in.
 - R2: The loot master creates a loot session by hand in a Discord channel of their
   choice. The bot remembers each loot master's last choices (channel and timing mode) and
-  offers them as the defaults next time.
+  offers them as the defaults next time. Each loot master also keeps saved countdown
+  preferences (R29).
 - R3: A roll is for one item with a quantity N ≥ 1. Copies of the same item that drop
   together are rolled together as one roll with quantity N.
 - R4: Items come from a drop (spec 003): either a boss drop picked up from the loot
@@ -74,20 +75,28 @@ Every award is recorded.
   its own tiers independently.
 - R7: When starting a roll, the loot master chooses a timing mode:
   - **Automatic countdown** (default): the roll window closes after a countdown. The bot
-    shows the countdown. The default is 10 seconds for a single item. When several items
-    are started together, they share one window with a longer default (R29).
+    shows the countdown. The bot suggests a length from the loot master's preferences
+    (R29), and the loot master can change it before starting.
   - **Manual**: the loot master closes the window when they choose.
-- R8: In automatic mode the loot master can still close the window early, extend it, or
-  cancel the roll.
+- R8: In automatic mode the loot master can still pause and resume the countdown, reset
+  it to its starting length, change the time left, close the window early, or cancel the
+  roll.
 - R9: There is no explicit pass. A member who does not request a roll in a tier has passed
   in that tier.
-- R29: When the loot master starts several items at once, they share one roll window. Its
-  default length is 30 seconds. The loot master can set the single-item and multi-item
-  defaults per Discord server, and change the length when starting.
+- R29: The loot master can show several items together in one roll window and share it
+  in the channel before starting the countdown, so members can request rolls early. The
+  suggested countdown is a base time plus extra time for each item after the first. The
+  defaults are 10 seconds base and 5 seconds per extra item. Each loot master can save
+  their own base and per-item time as a preference.
 - R30: When the window closes, the bot resolves the tiers in order, at once: tier 1 among
   the tier 1 requests, then any copies left among the tier 2 requests, then tier 3. Rolls
   are generated only for the tiers that are reached. Requests in tiers that are never
   reached are kept in history as not needed.
+- R34: The loot master chooses whether requests are **open** or **closed** while the
+  window is open. Open (default): the roll message shows who has requested which tier,
+  with which character. Closed: only the number of requests per tier is shown. The choice
+  is remembered as the loot master's preference. When the window closes, all participants,
+  their tiers, characters and rolls are always shown.
 
 ### Eligibility
 - R10: A member can roll only if they have registered their characters (spec 002) and have
@@ -109,7 +118,8 @@ Every award is recorded.
   "add to my characters". The server's approval setting applies (spec 002). The award
   records the name, class and race as given, and links to the character once it is
   registered.
-- R33: Unregistered characters can only roll in tier 3. Tier 1 needs a registered main,
+- R33: Unregistered characters can only roll in tier 3, and only for a member who has a
+  registered main (R10). Tier 1 needs a registered main,
   and tier 2 needs a registered character that is attending.
 - R15: A character can roll only if the item is usable by its class and race, according to
   the item's stats (spec 004). Characters that cannot use the item are not offered as a
@@ -204,8 +214,15 @@ Every award is recorded.
   the same step.
 - [ ] AC27: Given a member requested in tiers 1 and 3 for an item with 2 copies, and their
   main wins in tier 1, then their tier 3 request still counts if a copy reaches tier 3.
-- [ ] AC28: Given the loot master starts three items together without setting a length,
-  then they share one roll window of 30 seconds.
+- [ ] AC28: Given a loot master with default preferences shares three items in one
+  window, then the suggested countdown is 20 seconds (10 plus 5 for each of the 2 extra
+  items).
+- [ ] AC33: Given a loot master saved a base of 15 seconds and 10 seconds per extra item,
+  when they share two items, then the suggested countdown is 25 seconds.
+- [ ] AC34: Given a running countdown, when the loot master pauses it, then the window
+  stays open and the time left doesn't change until they resume it.
+- [ ] AC35: Given a running countdown, when the loot master resets it, then it starts
+  again from its starting length.
 - [ ] AC29: Given a member requests tier 3 with the unregistered name Velorin, class Wizard
   and race Erudite, then the request is accepted, and if Velorin wins, the bot offers to
   add Velorin to the member's characters.
@@ -213,8 +230,14 @@ Every award is recorded.
   with Velorin, then it is refused.
 - [ ] AC31: Given a member tries to request tier 1 or tier 2 with an unregistered
   character, then it is refused.
+- [ ] AC36: Given a member with no registered main requests tier 3 with an unregistered
+  character, then it is refused and they are pointed to the website to register a main.
 - [ ] AC32: Given a member withdraws a request before the window closes, then they are
   not rolled for in that tier.
+- [ ] AC37: Given requests are open, when a member requests tier 2 with Bolt, then the
+  roll message shows that member and Bolt under tier 2 before the window closes.
+- [ ] AC38: Given requests are closed, then only the number of requests per tier is shown
+  until the window closes, and then every participant and roll is shown.
 
 ## Out of scope
 - Reading dropped items and the actual looter from logs (spec 003).
@@ -223,11 +246,4 @@ Every award is recorded.
 - Handing the item over in game. That stays manual.
 
 ## Open questions
-- Q1 (amendment): Is 30 seconds a good default for a shared multi-item window? Should it
-  instead grow with the number of items (for example 10 seconds plus 5 seconds per extra
-  item)?
-- Q2 (amendment): R10 requires a registered main to roll at all. Should a member with no
-  registered characters be able to roll in tier 3 with an unregistered character (R31)?
-  The draft keeps R10, so a main is still required.
-- Q3 (amendment): Should the bot show who requested in which tier while the window is
-  open, or only when it closes?
+None at the moment.

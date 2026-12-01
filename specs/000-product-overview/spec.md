@@ -63,10 +63,24 @@ received which item.
   per server.
 - Server: EverQuest TLP **Frostreaver** (Daybreak live servers' log format and item data).
 
+- Hosting (answers Q2): the server runs as Docker containers on the owner's Synology NAS.
+  HTTPS is configurable: either an existing reverse proxy in front of the server handles
+  the certificate (for example the NAS's own reverse proxy with Let's Encrypt), or the
+  deployment handles HTTPS and Let's Encrypt itself.
+
+- Client inputs (answers Q5): by default the client watches the EQ log file and the
+  `/outputfile raidlist`, `/outputfile guild` and `/outputfile inventory` files. The user
+  on the PC running the client can choose which of these it watches and where it looks
+  for them (the EQ folder and log folder).
+
+- Client and PCs: a member plays on one or more PCs, and two members never share a PC. A
+  member can run several EQ instances on one PC, from one installation folder or from
+  several. So one client runs per PC, serves one member, and watches every configured EQ
+  installation folder on that PC. The client lists the character names it finds from the
+  log file names (`eqlog_<Character>_<server>.txt`) in those folders, and the user chooses
+  which characters it monitors. It picks up the logs and output files of the chosen
+  characters only.
+
 ## Open questions
-- Q2: Hosting target for the Docker container (home PC, VPS, managed host)?
-- Q3: Which database (PostgreSQL is the default proposal)?
-- Q4: How does the client agent authenticate to the server (for example a per-member token
-  issued on the website after Discord login)?
-- Q5: Which "other triggerable outputs" besides log files (e.g. `/output raidlist`,
-  `/output guildlist`, inventory dumps)?
+Answered in the approved plan: Q3 (PostgreSQL) and Q4 (a per-member token issued on the
+website).

@@ -11,7 +11,7 @@ See `CLAUDE.md` for the process rules and `_templates/` for starting points.
 | 003 | Loot intake from the EQ log          | Approved | –        | –     |
 | 004 | Item stats lookup and Discord embeds | Approved | –        | –     |
 | 007 | Wish lists with automatic roll requests | Draft | –      | –     |
-| 008 | Character gear and upgrade comparison | Draft  | –        | –     |
+| 008 | Character gear, profiles and upgrade comparison | Draft  | –        | –     |
 
 Build order: 000 → 002 → 001 → 004 → 003.
 
