@@ -45,10 +45,16 @@ public class DiscordServerEntity implements Persistable<Long> {
     protected DiscordServerEntity() {
     }
 
+    /** A server that joins now, by the system clock. Prefer the overload with a time from a {@code Clock}. */
     public DiscordServerEntity(long id, String name) {
+        this(id, name, Instant.now());
+    }
+
+    /** {@code joinedAt} comes from the caller's clock, so tests can control time. */
+    public DiscordServerEntity(long id, String name, Instant joinedAt) {
         this.id = id;
         this.name = name;
-        this.joinedAt = Instant.now();
+        this.joinedAt = joinedAt;
     }
 
     @PostLoad

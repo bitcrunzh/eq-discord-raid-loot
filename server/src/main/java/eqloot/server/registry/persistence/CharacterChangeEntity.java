@@ -70,14 +70,15 @@ public class CharacterChangeEntity {
     protected CharacterChangeEntity() {
     }
 
+    /** {@code requestedAt} comes from the caller's clock, so tests can control time. */
     public CharacterChangeEntity(EqCharacterEntity character, ChangeKind kind, CharacterType proposedType,
-            EqClass proposedClass, MemberEntity requestedBy) {
+            EqClass proposedClass, MemberEntity requestedBy, Instant requestedAt) {
         this.character = character;
         this.kind = kind;
         this.proposedType = proposedType;
         this.proposedClass = proposedClass;
         this.requestedBy = requestedBy;
-        this.requestedAt = Instant.now();
+        this.requestedAt = requestedAt;
     }
 
     public Long getId() {

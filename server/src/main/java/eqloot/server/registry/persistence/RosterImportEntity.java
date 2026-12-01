@@ -44,11 +44,13 @@ public class RosterImportEntity {
     protected RosterImportEntity() {
     }
 
-    public RosterImportEntity(DiscordServerEntity server, MemberEntity uploadedBy, List<String> names) {
+    /** {@code uploadedAt} comes from the caller's clock, so tests can control time. */
+    public RosterImportEntity(DiscordServerEntity server, MemberEntity uploadedBy, List<String> names,
+            Instant uploadedAt) {
         this.server = server;
         this.uploadedBy = uploadedBy;
         this.names = new ArrayList<>(names);
-        this.uploadedAt = Instant.now();
+        this.uploadedAt = uploadedAt;
     }
 
     public Long getId() {
