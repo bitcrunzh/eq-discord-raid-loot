@@ -54,6 +54,8 @@ and 3, and which characters can use an item.
 - R10: A change waiting for approval is shown as pending to the member and to officers.
   Until it is approved, a new character cannot be used to roll, and a changed character
   keeps its old main/alt status and class.
+  If the character is removed while a change is waiting, the change is shown as
+  withdrawn, not rejected.
 - R11: Officers are notified of pending changes in a configured Discord channel, and can
   approve or reject them there or on the website. The member is told the outcome. A
   rejection may include a reason.
