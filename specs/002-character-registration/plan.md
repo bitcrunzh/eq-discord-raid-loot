@@ -29,9 +29,9 @@ touching the rules:
 ## Components touched
 shared (EQ classes, races and valid combinations), server-core (registry, approvals,
 roster cleanup), server-web (login and pages), server-bot (`/char`, `/config`, approval
-buttons), server-persistence (migration V2).
+buttons), server-persistence (migrations V2 and V3).
 
-## Data model (Flyway `V2__servers_members_characters.sql`)
+## Data model (Flyway `V2__servers_members_characters.sql`, `V3__character_change_withdrawn.sql`)
 - **discord_server**: id (Discord guild snowflake), name, officer_role_id, loot_role_id,
   officer_channel_id, approval_required (default false), joined_at. A row is created when
   the bot joins a server and kept for its history if the bot leaves.
@@ -45,8 +45,10 @@ buttons), server-persistence (migration V2).
   - Unique (server_id, name_key, eq_class) for active characters, so a persona can't
     repeat a class (R5).
 - **character_change**: id, character_id, kind (ADD / CHANGE_TYPE / CHANGE_CLASS),
-  proposed_type, proposed_class, requested_by, status (PENDING / APPROVED / REJECTED),
-  decided_by, reason, requested_at, decided_at, discord_message_id.
+  proposed_type, proposed_class, requested_by, status (PENDING / APPROVED / REJECTED /
+  WITHDRAWN), decided_by, reason, requested_at, decided_at, discord_message_id.
+  WITHDRAWN is added in V3 (owner decision, 2026-12-02): a change closed because its
+  character was removed is withdrawn, not rejected.
 - **roster_import**: id, server_id, uploaded_by, uploaded_at, names (text array). Kept so
   a cleanup can be reviewed and confirmed later.
 

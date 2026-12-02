@@ -8,6 +8,9 @@ import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
+import eqloot.server.registry.ChangeStatus;
+import eqloot.server.registry.domain.ChangeDetails;
+import eqloot.server.registry.domain.CharacterChange;
 import eqloot.server.registry.domain.CharacterStore;
 import eqloot.server.registry.domain.ConcurrentChangeException;
 import eqloot.server.registry.domain.Member;
@@ -28,12 +31,14 @@ public class JpaCharacterStore implements CharacterStore {
     private final DiscordServerRepository servers;
     private final MemberRepository members;
     private final EqCharacterRepository characters;
+    private final CharacterChangeRepository changes;
 
     public JpaCharacterStore(DiscordServerRepository servers, MemberRepository members,
-            EqCharacterRepository characters) {
+            EqCharacterRepository characters, CharacterChangeRepository changes) {
         this.servers = servers;
         this.members = members;
         this.characters = characters;
+        this.changes = changes;
     }
 
     @Override
@@ -80,6 +85,73 @@ public class JpaCharacterStore implements CharacterStore {
             copy(character, entity);
             return toDomain(characters.saveAndFlush(entity));
         });
+    }
+
+    @Override
+    public boolean isApprovalRequired(long serverId) {
+        return translated(() -> servers.findById(serverId).map(DiscordServerEntity::isApprovalRequired).orElse(false));
+    }
+
+    @Override
+    public Optional<CharacterChange> findChangeForChange(long changeId) {
+        return translated(() -> changes.findByIdForUpdate(changeId).map(JpaCharacterStore::toDomain));
+    }
+
+    @Override
+    public List<CharacterChange> findPendingChangesOf(long characterId) {
+        return translated(() -> changes.findByCharacterIdAndStatusOrderById(characterId, ChangeStatus.PENDING)
+                .stream()
+                .map(JpaCharacterStore::toDomain)
+                .toList());
+    }
+
+    @Override
+    public Optional<ChangeDetails> findChangeDetails(long changeId) {
+        return translated(() -> changes.findById(changeId).map(JpaCharacterStore::toDetails));
+    }
+
+    @Override
+    public List<ChangeDetails> findChangesInServer(long serverId, ChangeStatus status) {
+        return translated(() -> changes.findWithDetailsByServerIdAndStatus(serverId, status).stream()
+                .map(JpaCharacterStore::toDetails)
+                .toList());
+    }
+
+    @Override
+    public List<ChangeDetails> findChangesRequestedBy(long memberId) {
+        return translated(() -> changes.findWithDetailsByRequestedById(memberId).stream()
+                .map(JpaCharacterStore::toDetails)
+                .toList());
+    }
+
+    @Override
+    public CharacterChange saveChange(CharacterChange change) {
+        return translated(() -> {
+            CharacterChangeEntity entity = change.id() == null
+                    ? new CharacterChangeEntity(characters.getReferenceById(change.characterId()), change.kind(),
+                            change.proposedType(), change.proposedClass(),
+                            members.getReferenceById(change.requestedBy()), change.requestedAt())
+                    : changes.findById(change.id()).orElseThrow(() -> new IllegalStateException(
+                            "Change " + change.id() + " is not stored"));
+            entity.setStatus(change.status());
+            entity.setDecidedBy(change.decidedBy() == null ? null : members.getReferenceById(change.decidedBy()));
+            entity.setReason(change.reason());
+            entity.setDecidedAt(change.decidedAt());
+            return toDomain(changes.saveAndFlush(entity));
+        });
+    }
+
+    private static CharacterChange toDomain(CharacterChangeEntity entity) {
+        MemberEntity decidedBy = entity.getDecidedBy();
+        return new CharacterChange(entity.getId(), entity.getCharacter().getId(), entity.getKind(),
+                entity.getProposedType(), entity.getProposedClass(), entity.getRequestedBy().getId(),
+                entity.getStatus(), decidedBy == null ? null : decidedBy.getId(), entity.getReason(),
+                entity.getRequestedAt(), entity.getDecidedAt());
+    }
+
+    private static ChangeDetails toDetails(CharacterChangeEntity entity) {
+        return new ChangeDetails(toDomain(entity), entity.getCharacter().getName(),
+                entity.getRequestedBy().getDiscordUserId());
     }
 
     private void copy(RegisteredCharacter from, EqCharacterEntity to) {
