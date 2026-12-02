@@ -45,7 +45,7 @@ buttons), server-persistence (migration V2).
   - Unique (server_id, name_key, eq_class) for active characters, so a persona can't
     repeat a class (R5).
 - **character_change**: id, character_id, kind (ADD / CHANGE_TYPE / CHANGE_CLASS),
-  proposed_type, proposed_class, requested_by, status (PENDING / APPROVED / REJECTED),
+  proposed_type, proposed_class, requested_by, status (PENDING / APPROVED / REJECTED / WITHDRAWN; WITHDRAWN added in V3, owner decision 2026-12-02: a change closed because its character was removed is withdrawn, not rejected),
   decided_by, reason, requested_at, decided_at, discord_message_id.
 - **roster_import**: id, server_id, uploaded_by, uploaded_at, names (text array). Kept so
   a cleanup can be reviewed and confirmed later.
