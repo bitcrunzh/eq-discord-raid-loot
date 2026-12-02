@@ -51,8 +51,13 @@ import eqloot.shared.RaceClassRules;
  * <li>Approving a main, or a change to main, demotes whatever main the member has by then (R4).</li>
  * <li>With approval required, a change between main and persona has to go through alt, and
  * turning a character into or out of a persona cannot change its class in the same edit.</li>
- * <li>Removing a character, or rejecting a new one, closes its pending changes and those of its
- * personas as rejected, so nothing stays pending for a removed character.</li>
+ * <li>Nothing stays pending for a removed character. When a member removes a character, its
+ * pending changes and those of its personas are {@link ChangeStatus#WITHDRAWN}, decided by the
+ * member, with no reason. When an officer rejects a new character, that change is
+ * {@link ChangeStatus#REJECTED} with the officer's reason; the character is removed with its
+ * personas, and their other pending changes (in practice the personas' own additions) are
+ * {@link ChangeStatus#WITHDRAWN}, decided by the officer, with no reason, since the officer did
+ * not judge them, they only lost their character. A withdrawn change cannot be decided.</li>
  * </ul>
  */
 public class CharacterRegistration {
@@ -136,8 +141,7 @@ public class CharacterRegistration {
             return notYourCharacter();
         }
         RegisteredCharacter character = found.get();
-        return RegistryResult.success(removeWithPersonas(character, clock.instant(), character.memberId(),
-                "Withdrawn: the character was removed."));
+        return RegistryResult.success(removeWithPersonas(character, clock.instant(), character.memberId()));
     }
 
     /** Makes one of the member's mains or alts their main, and the old main an alt (R4). */
@@ -213,18 +217,21 @@ public class CharacterRegistration {
             Instant now = clock.instant();
             store.saveChange(change.decided(ChangeStatus.REJECTED, officer.id(), why, now));
             if (change.kind() == ChangeKind.ADD) {
-                removeWithPersonas(character, now, officer.id(), why);
+                removeWithPersonas(character, now, officer.id());
             }
             return Optional.empty();
         });
     }
 
-    /** The pending changes of all members in the server, oldest first (R10, R11). */
+    /**
+     * The pending changes of all members in the server, oldest first (R10, R11). Withdrawn,
+     * approved and rejected changes are not listed.
+     */
     public List<ChangeDetails> pending(long serverId) {
         return store.findChangesInServer(serverId, ChangeStatus.PENDING);
     }
 
-    /** The changes the member asked for, pending and decided, oldest first (R10, R11). */
+    /** The changes the member asked for, pending, decided and withdrawn, oldest first (R10, R11). */
     public List<ChangeDetails> changes(long serverId, long discordUserId) {
         return store.findMember(serverId, discordUserId)
                 .map(member -> store.findChangesRequestedBy(member.id()))
@@ -443,21 +450,21 @@ public class CharacterRegistration {
 
     /**
      * Marks the character removed with its personas, since a persona needs its main or alt (R5,
-     * R16). Their pending changes are closed as rejected by {@code decidedBy}, with {@code reason}.
+     * R16). Their changes that are still pending are withdrawn by {@code decidedBy}, the member
+     * who removed it or the officer who rejected it.
      */
-    private RegisteredCharacter removeWithPersonas(RegisteredCharacter character, Instant now, long decidedBy,
-            String reason) {
+    private RegisteredCharacter removeWithPersonas(RegisteredCharacter character, Instant now, long decidedBy) {
         for (RegisteredCharacter persona : store.findActivePersonasOf(character.id())) {
-            closePendingChanges(persona, now, decidedBy, reason);
+            withdrawPendingChanges(persona, now, decidedBy);
             store.save(persona.removed(now));
         }
-        closePendingChanges(character, now, decidedBy, reason);
+        withdrawPendingChanges(character, now, decidedBy);
         return store.save(character.removed(now));
     }
 
-    private void closePendingChanges(RegisteredCharacter character, Instant now, long decidedBy, String reason) {
+    private void withdrawPendingChanges(RegisteredCharacter character, Instant now, long decidedBy) {
         for (CharacterChange change : store.findPendingChangesOf(character.id())) {
-            store.saveChange(change.decided(ChangeStatus.REJECTED, decidedBy, reason, now));
+            store.saveChange(change.decided(ChangeStatus.WITHDRAWN, decidedBy, null, now));
         }
     }
 

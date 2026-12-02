@@ -22,7 +22,7 @@ import eqloot.shared.EqClass;
 import eqloot.shared.EqRace;
 import jakarta.persistence.EntityManager;
 
-/** Mapping tests for the V2 tables not covered by the acceptance tests. */
+/** Mapping tests for the V2 and V3 tables not covered by the acceptance tests. */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @Transactional
@@ -80,6 +80,31 @@ class RegistryPersistenceTest {
         assertThat(pending.getFirst().getKind()).isEqualTo(ChangeKind.ADD);
         assertThat(pending.getFirst().getRequestedAt()).isEqualTo(T0);
         assertThat(characters.findById(aryn.getId()).orElseThrow().getState()).isEqualTo(CharacterState.PENDING);
+    }
+
+    @Test
+    void withdrawnCharacterChangeIsAllowedByTheStatusConstraint() {
+        DiscordServerEntity server = servers.saveAndFlush(new DiscordServerEntity(1020L, "Guild"));
+        MemberEntity member = members.saveAndFlush(new MemberEntity(server, 2020L, "Brian"));
+        EqCharacterEntity aryn = characters.saveAndFlush(new EqCharacterEntity(server, member, "Aryn",
+                EqClass.CLERIC, EqRace.HUMAN, CharacterType.MAIN));
+        CharacterChangeEntity change = changes.saveAndFlush(
+                new CharacterChangeEntity(aryn, ChangeKind.CHANGE_CLASS, null, EqClass.WARRIOR, member, T0));
+        change.setStatus(ChangeStatus.WITHDRAWN);
+        change.setDecidedBy(member);
+        change.setDecidedAt(T0.plusSeconds(60));
+        changes.saveAndFlush(change);
+        entityManager.clear();
+
+        Object stored = entityManager
+                .createNativeQuery("SELECT status FROM character_change WHERE id = :id")
+                .setParameter("id", change.getId())
+                .getSingleResult();
+        assertThat(stored).isEqualTo("WITHDRAWN");
+        CharacterChangeEntity reloaded = changes.findById(change.getId()).orElseThrow();
+        assertThat(reloaded.getStatus()).isEqualTo(ChangeStatus.WITHDRAWN);
+        assertThat(reloaded.getDecidedAt()).isEqualTo(T0.plusSeconds(60));
+        assertThat(changes.findByCharacterServerIdAndStatus(server.getId(), ChangeStatus.PENDING)).isEmpty();
     }
 
     @Test

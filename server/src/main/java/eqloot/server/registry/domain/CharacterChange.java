@@ -19,7 +19,8 @@ import eqloot.shared.EqClass;
  * @param proposedClass for {@link ChangeKind#CHANGE_CLASS}, the class asked for; for
  *                      {@link ChangeKind#ADD}, the new character's class; otherwise {@code null}
  * @param requestedBy   the id of the member who asked for the change
- * @param decidedBy     the id of the member who decided it, or {@code null} while it is pending
+ * @param decidedBy     the id of the member who decided or withdrew it, or {@code null} while it is
+ *                      pending
  * @param reason        why it was rejected, if a reason was given (R11)
  */
 public record CharacterChange(Long id, long characterId, ChangeKind kind, CharacterType proposedType,

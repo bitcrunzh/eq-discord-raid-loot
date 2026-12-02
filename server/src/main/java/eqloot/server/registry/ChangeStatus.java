@@ -4,5 +4,7 @@ package eqloot.server.registry;
 public enum ChangeStatus {
     PENDING,
     APPROVED,
-    REJECTED
+    REJECTED,
+    /** Closed without a decision on the change itself, because its character was removed. */
+    WITHDRAWN
 }

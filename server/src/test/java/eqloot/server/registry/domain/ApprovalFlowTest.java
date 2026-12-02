@@ -146,8 +146,9 @@ class ApprovalFlowTest {
         assertThat(rejected.change().reason()).isEqualTo("Who?");
         assertThat(store.get(aryn.id()).removedAt()).isEqualTo(NOW);
         assertThat(store.get(persona.id()).removedAt()).isEqualTo(NOW);
-        assertThat(changeOf(persona).status()).isEqualTo(ChangeStatus.REJECTED);
+        assertThat(changeOf(persona).status()).isEqualTo(ChangeStatus.WITHDRAWN);
         assertThat(changeOf(persona).decidedBy()).isEqualTo(officer.id());
+        assertThat(changeOf(persona).reason()).isNull();
         assertThat(registration.pending(SERVER)).isEmpty();
         assertThat(refused(registration.approve(SERVER, OFFICER, changeOf(aryn).id())))
                 .isEqualTo("This change has already been rejected.");
@@ -327,10 +328,44 @@ class ApprovalFlowTest {
 
         assertThat(registration.pending(SERVER)).isEmpty();
         assertThat(registration.changes(SERVER, USER)).singleElement().satisfies(details -> {
-            assertThat(details.change().status()).isEqualTo(ChangeStatus.REJECTED);
+            assertThat(details.change().status()).isEqualTo(ChangeStatus.WITHDRAWN);
             assertThat(details.change().decidedBy()).isEqualTo(member.id());
-            assertThat(details.change().reason()).isEqualTo("Withdrawn: the character was removed.");
+            assertThat(details.change().decidedAt()).isEqualTo(NOW);
+            assertThat(details.change().reason()).isNull();
         });
+    }
+
+    @Test
+    void removingACharacterWithdrawsThePendingChangesOfItsPersonas() {
+        RegisteredCharacter aryn = added("Aryn", EqClass.CLERIC, EqRace.HUMAN, CharacterType.MAIN);
+        approval(true);
+        RegisteredCharacter persona = added("Aryn", EqClass.WIZARD, EqRace.GNOME, CharacterType.PERSONA);
+        success(registration.edit(edit(aryn, "Aryn", EqClass.WARRIOR, EqRace.HUMAN, CharacterType.MAIN)));
+
+        success(registration.remove(SERVER, USER, aryn.id()));
+
+        assertThat(registration.pending(SERVER)).isEmpty();
+        assertThat(changeOf(aryn).status()).isEqualTo(ChangeStatus.WITHDRAWN);
+        assertThat(changeOf(persona).status()).isEqualTo(ChangeStatus.WITHDRAWN);
+        assertThat(changeOf(persona).decidedBy()).isEqualTo(member.id());
+        assertThat(store.get(persona.id()).removedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void aWithdrawnChangeCannotBeDecided() {
+        RegisteredCharacter aryn = added("Aryn", EqClass.CLERIC, EqRace.HUMAN, CharacterType.MAIN);
+        approval(true);
+        success(registration.edit(edit(aryn, "Aryn", EqClass.WARRIOR, EqRace.HUMAN, CharacterType.MAIN)));
+        long change = onlyPending().id();
+        success(registration.remove(SERVER, USER, aryn.id()));
+        int saves = store.saves();
+
+        assertThat(refused(registration.approve(SERVER, OFFICER, change)))
+                .isEqualTo("This change has already been withdrawn.");
+        assertThat(refused(registration.reject(SERVER, OFFICER, change, "No")))
+                .isEqualTo("This change has already been withdrawn.");
+        assertThat(store.saves()).isEqualTo(saves);
+        assertThat(store.change(change).status()).isEqualTo(ChangeStatus.WITHDRAWN);
     }
 
     @Test
