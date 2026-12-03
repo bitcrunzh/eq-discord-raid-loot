@@ -24,6 +24,11 @@ who looted it so the award's actual looter can be filled in.
   Several members may run the agent in the same raid.
 - R2: Lines posted to the configured loot channel are parsed into item names. Each item
   name (and count, if the same item is listed more than once) becomes a dropped item.
+  The log writes item links as plain names with nothing between them, and item names can
+  contain commas, so the text can't be split on separators. Instead the message is
+  matched against known item names (spec 004), longest name first, ignoring commas and
+  spaces between names. Any text that matches no known item is shown to the loot master
+  as unrecognised, so they can find the item with the item search (R12) or leave it out.
 - R3: Items from one dump are grouped as one **drop**, with the time and its source:
   **boss** when the dump follows a boss kill (`<boss> was slain by …`), or **donated**
   otherwise, for items that are given away or passed on rather than dropped. The drop belongs to the loot session that the loot master created by hand in
@@ -67,6 +72,12 @@ who looted it so the award's actual looter can be filled in.
   and it names the boss. Given a loot dump with no recent boss kill, the source is donated.
 - [ ] AC10: Given an open drop, when the loot master searches for an item and adds it,
   then it appears in that drop ready to include.
+- [ ] AC11: Given the log line `You tell Test1234:4, 'Porous Mineral Block , Porous
+  Mineral Block Porous Mineral Block'` in the loot channel, then the drop has one item,
+  Porous Mineral Block, with quantity 3.
+- [ ] AC12: Given a loot dump with text that matches no known item, then the known items
+  are added to the drop and the leftover text is shown to the loot master as
+  unrecognised.
 
 ## Out of scope
 - Item stats lookup (spec 004).
@@ -85,9 +96,11 @@ Confirmed from a real log of the Thall Va Kelun fight (30 Nov 2026). Fixtures ar
 | In-game random | `**A Magic Die is rolled by Ilvar. It could have been any number from 0 to 100, but this time it turned up a 63.` | Confirmed |
 | Boss killed | `Thall Va Kelun was slain by Brenna!` | Confirmed |
 | Chat channel message | `Arvel tells General:1, '…'` (own: `You tell <channel>:<n>, '…'`) | Confirmed for others |
-| Loot dump in the loot channel | expected `You tell <lootchannel>:<n>, '<item>, <item>, …'` (item links are written as plain names) | Needs a sample |
+| Loot dump in the loot channel | `You tell Test1234:4, 'Porous Mineral Block , Porous Mineral Block Porous Mineral Block'` (three links: one, a typed comma, then two in a row) | Confirmed |
 
 Notes:
+- Item links are written to the log as plain names, with no marker where one link ends
+  and the next begins (see the loot dump sample). Only the item name list can split them.
 - The article before the item name (`a`, `an`) is not part of the name, and names may
   contain apostrophes and commas, so the parser matches up to ` from ` … `'s corpse.--`.
 - Some attackers in the log are pets, so names seen in combat lines are not all
@@ -96,6 +109,5 @@ Notes:
   (spec 001, same default range of 0 to 100), so in-game randoms are not used for awards.
 
 ## Open questions
-- Q1: Still needed: a sample of a loot dump in the loot channel, and of the log's own
-  character looting (`You have looted …`). Looting by others is confirmed (see the
-  reference section).
+- Q1: Still needed: a sample of the log's own character looting (`You have looted …`).
+  The loot dump and looting by others are confirmed (see the reference section).
