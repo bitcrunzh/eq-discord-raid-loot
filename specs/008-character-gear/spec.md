@@ -92,7 +92,41 @@ That makes it easy to see whether an item is an upgrade before requesting a roll
 - Scoring whether an item is an upgrade overall (stat weights per class).
 - Exact in-game stat formulas. Profile stats are estimates added up from gear and buffs.
 
+## Reference: inventory dump (Frostreaver)
+`/outputfile inventory` writes `<Character>_<server>-Inventory.txt` in the EQ folder. It
+starts with a header line, `Location	Name	ID	Count	Slots`. Each line after it has 5
+tab-separated fields, and lines end with CRLF. A sample (excerpt):
+
+```
+Location	Name	ID	Count	Slots
+Charm	Empty	0	0	0
+Ear	Fused Mnemonic of Khati Sha	63170	1	6
+Ear-Slot1	Empty	0	0	0
+Head	Crown of Ambivalence	26763	1	6
+...
+General 1	Orange Hand Made Backpack	32002	1	10
+General 1-Slot2	Shissar Blood	22915	18	6
+...
+Bank3	Trakanon Idol	20883	1	6
+SharedBank2-Slot4	Wax Flower	24093	11	6
+
+KeyRing	Name	ID
+```
+
+| Field | Meaning |
+|-------|---------|
+| Location | Slot. Worn slots come first: Charm, Ear, Head, Face, Ear, Neck, Shoulders, Arms, Back, Wrist, Wrist, Range, Hands, Primary, Secondary, Fingers, Fingers, Chest, Legs, Feet, Waist, Power Source, Ammo. Ear, Wrist and Fingers appear twice, in left/right order. `General 1`–`General 12` are inventory slots, `Held` is the cursor, and `Bank<n>` and `SharedBank<n>` are bank slots. `-Slot<n>` means a slot inside a bag, or an augment slot of a worn item; these can nest, as in `General 1-Slot7-Slot1`. |
+| Name | Item name, or `Empty` |
+| ID | The game's item id (0 when empty). It identifies the item exactly, so lookups (spec 004) can use it instead of the name. |
+| Count | Stack size |
+| Slots | Slot count or a slot-type code (6 for most items, 8 or 10 for bags). Not used. |
+
+After the items, a blank line and a `KeyRing	Name	ID` section follow, with keys listed
+below it (empty in the sample).
+
+Worn gear is every row whose Location is a worn slot name with no `-Slot` suffix. Rows
+for worn augment slots (`Ear-Slot1`) are augments in that item.
+
 ## Open questions
 - Q2: Which buffs should the profile offer, and where do their stat effects come from?
   (To be researched in the plan, with the item data source in spec 004.)
-- Q5: Need a sample `/outputfile inventory` file from Frostreaver to confirm the format.
