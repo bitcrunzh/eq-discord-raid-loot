@@ -66,7 +66,8 @@ and 3, and which characters can use an item.
   the guild**. The officer reviews the list and confirms removal, and can untick any
   character to keep it. Removed characters keep their past awards (R16).
 - R15: Names in the dump that no member has registered are listed as **unclaimed**, so
-  officers can remind members to register them.
+  officers can remind members to register them. The list shows each name's class, public
+  note and officer note from the dump, since guilds often write the main's name there.
 - R16: Removing a character keeps its past awards in loot history, shown as a removed
   character.
 - R17: Names are stored with EQ capitalisation (first letter upper case) and compared
@@ -115,5 +116,37 @@ and 3, and which characters can use an item.
 - Removing characters automatically without an officer confirming.
 - Character levels, gear or spells.
 
+## Reference: guild roster dump (Frostreaver)
+`/outputfile guild` writes `<Guild name>_<server>-<yyyymmdd>-<hhmmss>.txt` in the EQ
+folder. The guild name may be shortened in the file name (for example
+`The Last Merry Wander_frostreaver-20261203-070210.txt` for "The Last Merry Wanderers").
+There is one line per guild character. Fields are tab-separated (15 per line) and lines end
+with CRLF. Sample, with made-up names:
+
+```
+Aryn	60	Druid	Wanderer		12/03/26	ANONYMOUS	Bolt		off	off	0		Bolt	
+Cyra	60	Shaman	Wanderer		12/03/26	The Bazaar			off	off	0			
+```
+
+| Field | Meaning |
+|-------|---------|
+| 1 | Character name |
+| 2 | Level |
+| 3 | Class (full name) |
+| 4 | Guild rank |
+| 5 | Alt flag (empty in the sample; not yet confirmed) |
+| 6 | Last on (MM/DD/YY) |
+| 7 | Zone, or `ANONYMOUS` |
+| 8 | Public note. In this guild it often holds the main's name |
+| 9 | Personal note (likely; empty in the sample) |
+| 10–11 | Tribute and trophy tribute (`on`/`off`) |
+| 12 | Tribute donated |
+| 13 | Last donation (likely; empty in the sample) |
+| 14 | Officer note (likely; matches the public note in the sample) |
+| 15 | Empty |
+
+The dump shows each character's current class. A persona appears under the same name
+with whichever class is logged in, so class is still not used for matching (R13).
+
 ## Open questions
-- Q1: Exact columns of the `/outputfile guild` file on Frostreaver (a sample would help).
+None at the moment.

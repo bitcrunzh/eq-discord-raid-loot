@@ -17,7 +17,8 @@ name matches more than one item, it is marked and nobody is filtered out.
   that nobody wins an item they can't use.
 
 ## Rules and behaviour
-- R1: The server looks up each item by name in an item data source.
+- R1: The server looks up each item in an item data source: by the game's item id when
+  it is known (as in inventory dumps, spec 008), otherwise by name.
 - R2: A successful lookup gives at least: name, the usable classes, the usable races, and
   a link to a full item page. Other stats (slot, AC, stats, effects) are shown when known.
 - R3: Items are shown in Discord as an embed with the stats. If an embed can't be built,
